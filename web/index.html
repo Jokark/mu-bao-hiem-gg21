@@ -139,6 +139,8 @@
         <select id="stride"><option>1</option><option>2</option><option>3</option></select></div>
       <div class="row"><label>Giới hạn (giây, 0 = hết)</label><input id="max_seconds" type="number" min="0" step="1" value="0" style="width:80px"></div>
       <div class="row"><label><input id="zoom_check" type="checkbox" checked> Phóng to vùng đầu kiểm tra lại</label></div>
+      <div class="row" title="Ứng viên mũ phải được lớp 'safety/crash helmet' xác nhận (trừ khi độ tin cậy ≥ 0,45). Giảm lỗi nhận tóc đen nhìn từ sau thành mũ; chậm hơn ~65%.">
+        <label><input id="confirm_helmet" type="checkbox" checked> Xác nhận chéo mũ (chống nhận tóc thành mũ)</label></div>
       <div class="row"><label><input id="riders_only" type="checkbox"> Chỉ xét người ngồi trên xe máy</label></div>
       <div id="titleBox"><label class="hint">Tiêu đề (bản 9:16)</label>
         <textarea id="title">ỨNG DỤNG PHÁT HIỆN
@@ -267,7 +269,7 @@ function settingsForm() {
   const fd = new FormData();
   ['layout', 'imgsz', 'conf_person', 'conf_helmet', 'judge_ratio', 'stride', 'max_seconds', 'title']
     .forEach(k => fd.append(k, $('#' + k).value));
-  ['zoom_check', 'riders_only'].forEach(k => fd.append(k, $('#' + k).checked ? '1' : '0'));
+  ['zoom_check', 'riders_only', 'confirm_helmet'].forEach(k => fd.append(k, $('#' + k).checked ? '1' : '0'));
   return fd;
 }
 

@@ -26,6 +26,10 @@ Video mẫu 576×1024 gồm: tiêu đề (y 0–260), khung đã vẽ (y 261–5
 | `scene1_pho_dong.mp4` | 7,4s | Phố đông, nhiều xe |
 | `scene2_truong_hoc.mp4` | 6,8s | Học sinh tan trường |
 | `scene3_cap_doi.mp4` | 7,8s | Hai người trên xe, cận cảnh |
+| `v2_full.mp4` | 39,6s | Video 2 (tin giao thông, học sinh không đội mũ, nhìn từ phía sau) – vùng 16:9 720×404 cắt từ khung dọc 720×1280 (y 439–842), bỏ outro |
+| `v2_canh1_doan_xe.mp4` | 8s | Video 2, giây 2–10: đoàn xe học sinh |
+| `v2_canh2_xe_tai.mp4` | 8s | Video 2, giây 14–22: chen giữa ô tô, xe tải |
+| `v2_canh3_duong_rong.mp4` | 8s | Video 2, giây 31–39: đường rộng, nhiều xe |
 | `mau_da_ve_khung.mp4` | 22,2s | Phần đã vẽ khung của video mẫu – để **đối chiếu** kết quả |
 
 ## Chạy
@@ -61,6 +65,24 @@ python helmet_detect.py video.mp4 --layout plain --imgsz 1280 --riders-only
 - Chạy CPU ~0,3 giây/khung. Máy có GPU NVIDIA: cài PyTorch bản CUDA để nhanh hơn nhiều
   (`pip install torch --index-url https://download.pytorch.org/whl/cu121`).
 
+## Đánh giá trên bộ nhãn tay (thư mục `eval/`)
+
+17 khung hình từ 6 video test, cắt vùng đầu của mọi người cao ≥ 15% khung (77 người), gán nhãn bằng mắt
+có mũ (H) / không mũ (N) / không rõ (X) – xem `eval/labels.json` và ảnh `eval/sheet_*.jpg`.
+Đánh giá trên 61 người rõ nhãn (37 có mũ, 24 không mũ); lớp "dương" là **không mũ** (vi phạm).
+
+| Cách làm | Đúng | Recall "không mũ" | Precision "không mũ" | F1 | ms/khung (CPU) |
+|---|---|---|---|---|---|
+| Cũ: chỉ "motorcycle helmet" | 58/61 | 0.875 | 1.000 | 0.933 | 170.6 |
+| Mới: + xác nhận chéo "safety/crash helmet" | 58/61 | 0.958 | 0.920 | 0.939 | 285.7 |
+
+Đã thử nhưng **không** tốt hơn nên không dùng: CLIP phân loại vùng đầu (82%), YOLO-World cỡ m/l (70–90%, chậm 2–6 lần),
+TTA, các câu mô tả khác ("crash helmet", "safety helmet" đứng một mình), thêm lớp đối nghịch "black hair".
+
+Lỗi chính của cách cũ: nhìn từ phía sau, tóc đen ngắn bị nhận là mũ đen. Cách mới bắt buộc ứng viên mũ
+có độ tin cậy < 0,45 phải được mô hình xác nhận (lớp "safety helmet"/"crash helmet", chạy lượt riêng) ở cùng vị trí.
+Tắt bằng `--no-confirm` hoặc bỏ chọn "Xác nhận chéo mũ" trên web nếu cần nhanh.
+
 ## Thông tin
 
 Đồ án môn CS417E – Nhóm 9: Trần Cảnh Thuận (30211127369), Đặng Ngọc Quãng (30212333003), Trần Công Tú (30212341312).
@@ -68,3 +90,5 @@ python helmet_detect.py video.mp4 --layout plain --imgsz 1280 --riders-only
 Mô hình `models/yolov8s-worldv2.pt` tự tải về khi chạy lần đầu (thư mục `models/` không đưa lên Git).
 
 ![Web test](docs/anh/web_ket_qua.png)
+
+![Video 2 – học sinh không đội mũ (đỏ) và người đội mũ đen nhìn từ sau (xanh)](docs/anh/demo_video2_916.png)

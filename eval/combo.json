@@ -1,0 +1,368 @@
+{
+"0": {
+"gt": "H",
+"motorcycle helmet": 0.57,
+"safety helmet": 0.44,
+"crash helmet": 0.19
+},
+"1": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"2": {
+"gt": "N",
+"motorcycle helmet": 0.17,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"3": {
+"gt": "H",
+"motorcycle helmet": 0.53,
+"safety helmet": 0.46,
+"crash helmet": 0.21
+},
+"6": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"7": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"8": {
+"gt": "H",
+"motorcycle helmet": 0.85,
+"safety helmet": 0.53,
+"crash helmet": 0.55
+},
+"11": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"12": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"13": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"14": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"15": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"16": {
+"gt": "H",
+"motorcycle helmet": 0.46,
+"safety helmet": 0.52,
+"crash helmet": 0.44
+},
+"17": {
+"gt": "H",
+"motorcycle helmet": 0.46,
+"safety helmet": 0.44,
+"crash helmet": 0.23
+},
+"18": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"19": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"21": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"22": {
+"gt": "H",
+"motorcycle helmet": 0.48,
+"safety helmet": 0.32,
+"crash helmet": 0.19
+},
+"25": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"27": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"29": {
+"gt": "N",
+"motorcycle helmet": 0.22,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"30": {
+"gt": "N",
+"motorcycle helmet": 0.38,
+"safety helmet": 0.12,
+"crash helmet": 0.14
+},
+"31": {
+"gt": "H",
+"motorcycle helmet": 0.57,
+"safety helmet": 0.64,
+"crash helmet": 0.3
+},
+"33": {
+"gt": "H",
+"motorcycle helmet": 0.27,
+"safety helmet": 0.31,
+"crash helmet": 0.18
+},
+"34": {
+"gt": "H",
+"motorcycle helmet": 0.31,
+"safety helmet": 0.34,
+"crash helmet": 0.12
+},
+"35": {
+"gt": "H",
+"motorcycle helmet": 0.2,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"36": {
+"gt": "H",
+"motorcycle helmet": 0.64,
+"safety helmet": 0.56,
+"crash helmet": 0.39
+},
+"37": {
+"gt": "N",
+"motorcycle helmet": 0.4,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"41": {
+"gt": "H",
+"motorcycle helmet": 0.25,
+"safety helmet": 0.15,
+"crash helmet": 0
+},
+"42": {
+"gt": "H",
+"motorcycle helmet": 0.37,
+"safety helmet": 0.36,
+"crash helmet": 0.2
+},
+"43": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"44": {
+"gt": "H",
+"motorcycle helmet": 0.42,
+"safety helmet": 0.16,
+"crash helmet": 0.11
+},
+"45": {
+"gt": "N",
+"motorcycle helmet": 0.11,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"46": {
+"gt": "H",
+"motorcycle helmet": 0.71,
+"safety helmet": 0.52,
+"crash helmet": 0.47
+},
+"47": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"48": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"49": {
+"gt": "H",
+"motorcycle helmet": 0.28,
+"safety helmet": 0.2,
+"crash helmet": 0
+},
+"50": {
+"gt": "H",
+"motorcycle helmet": 0.22,
+"safety helmet": 0.14,
+"crash helmet": 0
+},
+"51": {
+"gt": "H",
+"motorcycle helmet": 0.67,
+"safety helmet": 0.54,
+"crash helmet": 0.24
+},
+"52": {
+"gt": "H",
+"motorcycle helmet": 0.4,
+"safety helmet": 0.66,
+"crash helmet": 0.22
+},
+"53": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"54": {
+"gt": "H",
+"motorcycle helmet": 0.43,
+"safety helmet": 0.43,
+"crash helmet": 0.24
+},
+"55": {
+"gt": "H",
+"motorcycle helmet": 0.73,
+"safety helmet": 0.46,
+"crash helmet": 0.39
+},
+"56": {
+"gt": "H",
+"motorcycle helmet": 0.53,
+"safety helmet": 0.57,
+"crash helmet": 0.22
+},
+"57": {
+"gt": "H",
+"motorcycle helmet": 0.58,
+"safety helmet": 0.4,
+"crash helmet": 0.27
+},
+"58": {
+"gt": "H",
+"motorcycle helmet": 0.73,
+"safety helmet": 0.71,
+"crash helmet": 0.49
+},
+"59": {
+"gt": "H",
+"motorcycle helmet": 0.5,
+"safety helmet": 0.64,
+"crash helmet": 0.31
+},
+"60": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"61": {
+"gt": "H",
+"motorcycle helmet": 0.67,
+"safety helmet": 0.55,
+"crash helmet": 0.28
+},
+"62": {
+"gt": "H",
+"motorcycle helmet": 0.66,
+"safety helmet": 0.62,
+"crash helmet": 0.3
+},
+"63": {
+"gt": "H",
+"motorcycle helmet": 0.59,
+"safety helmet": 0.18,
+"crash helmet": 0.13
+},
+"64": {
+"gt": "H",
+"motorcycle helmet": 0.56,
+"safety helmet": 0.55,
+"crash helmet": 0.29
+},
+"67": {
+"gt": "H",
+"motorcycle helmet": 0.15,
+"safety helmet": 0.21,
+"crash helmet": 0
+},
+"68": {
+"gt": "N",
+"motorcycle helmet": 0,
+"safety helmet": 0,
+"crash helmet": 0
+},
+"69": {
+"gt": "H",
+"motorcycle helmet": 0.76,
+"safety helmet": 0.47,
+"crash helmet": 0.36
+},
+"70": {
+"gt": "H",
+"motorcycle helmet": 0.81,
+"safety helmet": 0.4,
+"crash helmet": 0.22
+},
+"71": {
+"gt": "H",
+"motorcycle helmet": 0.83,
+"safety helmet": 0.41,
+"crash helmet": 0.51
+},
+"72": {
+"gt": "H",
+"motorcycle helmet": 0.43,
+"safety helmet": 0.12,
+"crash helmet": 0
+},
+"73": {
+"gt": "H",
+"motorcycle helmet": 0.33,
+"safety helmet": 0.19,
+"crash helmet": 0
+},
+"74": {
+"gt": "H",
+"motorcycle helmet": 0.53,
+"safety helmet": 0.24,
+"crash helmet": 0.11
+},
+"75": {
+"gt": "H",
+"motorcycle helmet": 0.5,
+"safety helmet": 0.32,
+"crash helmet": 0.21
+}
+}

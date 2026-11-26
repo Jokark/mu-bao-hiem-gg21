@@ -25,10 +25,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(ROOT, "models", "helmet-world.pt")
+MODEL_PATH = os.path.join(ROOT, "models", "helmet-world-v2.pt")
 BASE_MODEL_PATH = os.path.join(ROOT, "models", "yolov8s-worldv2.pt")
+# "safety helmet" / "crash helmet" dùng để XÁC NHẬN chéo ứng viên "motorcycle helmet":
+# nhìn từ phía sau, tóc đen ngắn hay bị nhận là "motorcycle helmet" nhưng hầu như không bị nhận là 2 lớp kia.
+# (phải chạy lượt riêng: chung một mô hình thì mỗi ô chỉ giữ lớp điểm cao nhất nên 2 lớp kia bị che mất)
 CLASSES = ["person", "motorcycle helmet", "motorcycle"]
 C_PERSON, C_HELMET, C_MOTO = 0, 1, 2
+CONFIRM_PATH = os.path.join(ROOT, "models", "helmet-confirm.pt")
+CONFIRM_CLASSES = ["safety helmet", "crash helmet"]
 
 GREEN = (40, 220, 90)
 RED = (235, 50, 50)
@@ -53,7 +58,9 @@ def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
 @dataclass
 class Settings:
     conf_person: float = 0.25      # ngưỡng tin cậy người
-    conf_helmet: float = 0.20      # ngưỡng tin cậy nón
+    conf_helmet: float = 0.20      # ngưỡng tin cậy ứng viên mũ ("motorcycle helmet")
+    confirm_helmet: bool = True    # bắt buộc xác nhận chéo bằng "safety/crash helmet" (chống nhận tóc thành mũ)
+    helmet_sure: float = 0.45      # ứng viên mũ có độ tin cậy >= ngưỡng này thì không cần xác nhận
     imgsz: int = 960               # kích thước suy luận (to hơn = bắt vật nhỏ tốt hơn, chậm hơn)
     min_person_h: int = 32         # bỏ qua người quá nhỏ (pixel, theo khung gốc)
     riders_only: bool = False      # chỉ xét người đang ngồi trên xe máy
@@ -106,16 +113,34 @@ class Det:
 
 # --------------------------------------------------------------------------- model
 _model = None
-_model_lock = threading.Lock()
+_model_lock = threading.RLock()
 
 
-def _new_model():
+def _new_model(path=MODEL_PATH, classes=CLASSES):
     from ultralytics import YOLOWorld
-    if not os.path.exists(MODEL_PATH):  # lần đầu: tạo model cố định class (cần CLIP)
+    if not os.path.exists(path):  # lần đầu: tạo model cố định class (cần CLIP)
         m = YOLOWorld(BASE_MODEL_PATH)
-        m.set_classes(CLASSES)
-        m.save(MODEL_PATH)
-    return YOLOWorld(MODEL_PATH)
+        m.set_classes(classes)
+        m.save(path)
+    return YOLOWorld(path)
+
+
+_confirm = None
+
+
+def confirm_model():
+    global _confirm
+    with _model_lock:
+        if _confirm is None:
+            _confirm = _new_model(CONFIRM_PATH, CONFIRM_CLASSES)
+        return _confirm
+
+
+def _confirm_boxes(img, imgsz):
+    with _model_lock:
+        r = confirm_model().predict(img, conf=0.1, imgsz=imgsz, verbose=False)
+    return [[(tuple(float(v) for v in bx), float(sc)) for bx, sc in
+             zip(x.boxes.xyxy.cpu().numpy(), x.boxes.conf.cpu().numpy())] for x in r]
 
 
 def load_model():
@@ -225,18 +250,21 @@ def zoom_verify(frame, dets, st: Settings):
         return
     model = load_model()
     with _model_lock:
-        results = model.predict(valid, conf=max(0.35, st.conf_helmet), imgsz=320,
-                                classes=[C_HELMET], verbose=False)
-    it = iter(results)
+        results = model.predict(valid, conf=0.1, imgsz=320, classes=[C_HELMET], verbose=False)
+    conf_lists = _confirm_boxes(valid, 320) if st.confirm_helmet else [[] for _ in valid]
+    it = iter(zip(results, conf_lists))
     for d, c, off in zip(todo, crops, offs):
         if c is None:
             continue
-        r = next(it)
+        r, cbs = next(it)
         if r.boxes is None or len(r.boxes) == 0:
             continue
         ox, oy, cw, ch = off
         best = None
-        for bx, sc in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()):
+        hs = [(tuple(float(v) for v in bx), float(sc)) for bx, sc in
+              zip(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy())]
+        cands = confirmed_helmets(hs, cbs, st, min_conf=max(0.35, st.conf_helmet))
+        for bx, sc in cands:
             hx = (bx[0] + bx[2]) / 2 / cw
             hy = (bx[1] + bx[3]) / 2 / ch
             if 0.15 <= hx <= 0.85 and hy <= 0.75 and (best is None or sc > best[1]):
@@ -365,7 +393,27 @@ class TikTokCanvas:
 
 
 # --------------------------------------------------------------------------- detection
-def _split(res, st: Settings):
+def _box_iou(a, b):
+    i = _inter(a, b)
+    u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - i
+    return i / u if u > 0 else 0.0
+
+
+def confirmed_helmets(helmets, confirms, st: Settings, min_conf=None):
+    """Giữ ứng viên mũ đủ chắc, hoặc được lớp 'safety/crash helmet' xác nhận ở cùng vị trí."""
+    lo = st.conf_helmet if min_conf is None else min_conf
+    out = []
+    for hb, sc in helmets:
+        if sc < lo:
+            continue
+        if (not st.confirm_helmet or sc >= st.helmet_sure
+                or any(_box_iou(hb, cb) >= 0.3 for cb, _ in confirms)):
+            out.append((hb, sc))
+    return out
+
+
+def _split(res, st: Settings, frame=None):
+    """Tách kết quả thành người / mũ (đã xác nhận) / xe máy. Cần `frame` để chạy lượt xác nhận."""
     persons, helmets, motos = [], [], []
     b = res.boxes
     if b is None or len(b) == 0:
@@ -378,11 +426,17 @@ def _split(res, st: Settings):
         bx = tuple(float(v) for v in bx)
         if c == C_PERSON and s >= st.conf_person:
             persons.append((bx, float(s), None if i is None else int(i)))
-        elif c == C_HELMET and s >= st.conf_helmet:
+        elif c == C_HELMET:
             helmets.append((bx, float(s)))
         elif c == C_MOTO and s >= 0.2:
             motos.append((bx, float(s)))
-    return persons, helmets, motos
+    confirms = []
+    need = any(st.conf_helmet <= sc < st.helmet_sure for _, sc in helmets)
+    if st.confirm_helmet and need and frame is not None:
+        confirms = _confirm_boxes(frame, st.imgsz)[0]
+    elif st.confirm_helmet and need:
+        raise ValueError("_split cần frame để xác nhận mũ")
+    return persons, confirmed_helmets(helmets, confirms, st), motos
 
 
 def detect_image(img_bgr, st: Settings | None = None):
@@ -390,7 +444,7 @@ def detect_image(img_bgr, st: Settings | None = None):
     model = load_model()
     with _model_lock:
         res = model.predict(img_bgr, conf=0.1, imgsz=st.imgsz, verbose=False)[0]
-    persons, helmets, motos = _split(res, st)
+    persons, helmets, motos = _split(res, st, img_bgr)
     dets, loose = match(persons, helmets, motos, st, img_bgr.shape[1])
     zoom_verify(img_bgr, dets, st)
     dets = drop_uncertain(dets, img_bgr.shape[0], st)
@@ -453,7 +507,7 @@ def process_video(src, dst, st: Settings | None = None, progress=None, cancel=No
             if idx % max(1, st.stride) == 0:
                 res = model.track(frame, persist=True, conf=0.1, imgsz=st.imgsz,
                                   tracker="bytetrack.yaml", verbose=False)[0]
-                persons, helmets, motos = _split(res, st)
+                persons, helmets, motos = _split(res, st, frame)
                 dets, loose = match(persons, helmets, motos, st, W)
                 zoom_verify(frame, dets, st)
                 dets = drop_uncertain(dets, H, st)

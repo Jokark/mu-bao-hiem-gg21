@@ -11,13 +11,15 @@ ap.add_argument("--imgsz", type=int, default=960)
 ap.add_argument("--conf-person", type=float, default=0.25)
 ap.add_argument("--conf-helmet", type=float, default=0.20)
 ap.add_argument("--riders-only", action="store_true", help="chỉ xét người ngồi trên xe máy")
+ap.add_argument("--no-confirm", action="store_true", help="tắt xác nhận chéo mũ (nhanh hơn)")
 ap.add_argument("--stride", type=int, default=1)
 ap.add_argument("--max-seconds", type=float, default=0)
 ap.add_argument("--title", default=None)
 a = ap.parse_args()
 
 st = Settings(imgsz=a.imgsz, conf_person=a.conf_person, conf_helmet=a.conf_helmet,
-              riders_only=a.riders_only, layout=a.layout, stride=a.stride, max_seconds=a.max_seconds)
+              riders_only=a.riders_only, layout=a.layout, stride=a.stride, max_seconds=a.max_seconds,
+              confirm_helmet=not a.no_confirm)
 if a.title:
     st.title = a.title.replace("\n", "\n")
 base, ext = os.path.splitext(a.input)
