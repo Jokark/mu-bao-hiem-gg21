@@ -64,6 +64,7 @@ def main():
     ap.add_argument("--no-confirm", action="store_true")
     ap.add_argument("--recheck", type=int, default=5, help="người đã theo dõi: phóng to kiểm tra lại mỗi N khung")
     ap.add_argument("--head", action="store_true", help="dùng mô hình tự huấn luyện (camera đặt trên cao)")
+    ap.add_argument("--no-hood", action="store_true", help="tắt kiểm tra trùm mũ áo")
     ap.add_argument("--no-show", action="store_true")
     ap.add_argument("--save")
     ap.add_argument("--json")
@@ -71,7 +72,7 @@ def main():
     a = ap.parse_args()
 
     st = hc.Settings(imgsz=a.imgsz, confirm_helmet=not a.no_confirm, layout="plain", recheck_every=a.recheck,
-                     head_mode="vote" if a.head else "off")
+                     head_mode="vote" if a.head else "off", hood_check=not a.no_hood)
     rd = LatestFrameReader(a.source)
     _, first = rd.latest(-1)
     if first is None:
@@ -96,7 +97,7 @@ def main():
         dt = time.perf_counter() - tf
         lat.append(dt)
         fps_ema = 1 / dt if fps_ema is None else 0.9 * fps_ema + 0.1 / dt
-        n_ok, n_bad = pipe.counts()
+        n_ok, n_bad, n_unk = pipe.counts()
         cv2.putText(out, f"{fps_ema:5.1f} FPS  {hc.device_name()}", (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 4)
         cv2.putText(out, f"{fps_ema:5.1f} FPS  {hc.device_name()}", (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
         processed += 1
@@ -121,7 +122,7 @@ def main():
         "ms_khung_trung_vi": round(1000 * lat[len(lat) // 2], 1) if lat else 0,
         "ms_khung_p95": round(1000 * lat[int(len(lat) * 0.95)], 1) if lat else 0,
         "ms_tung_buoc": pipe.ms_per_stage(),
-        "co_mu": pipe.counts()[0], "khong_mu": pipe.counts()[1],
+        "co_mu": pipe.counts()[0], "khong_mu": pipe.counts()[1], "chua_ro": pipe.counts()[2], "kiem_tra_mu_ao": st.hood_check,
     }
     print(json.dumps(stats, ensure_ascii=False, indent=1))
     if a.json:

@@ -40,6 +40,7 @@ CONFIRM_CLASSES = ["safety helmet", "crash helmet"]
 HEAD_PATH = os.path.join(ROOT, "models", "head-helmet.pt")
 
 GREEN = (40, 220, 90)
+YELLOW = (235, 180, 20)
 RED = (235, 50, 50)
 NEON = (60, 255, 120)
 
@@ -68,6 +69,8 @@ class Settings:
     confirm_mode: str = "frame"    # "frame": chạy lại cả khung (chính xác hơn, mặc định) | "crop": chỉ ô nhỏ quanh ứng viên (nhanh hơn, F1 thấp hơn)
     head_mode: str = "off"         # dùng mô hình tự huấn luyện: "off" | "vote" (chỉ đè khi rất chắc) | "override"
     head_sure: float = 0.7         # ngưỡng tin cậy để mô hình tự huấn luyện được đè kết luận ("vote")
+    hood_check: bool = True        # người chưa thấy mũ: CLIP xem là mũ áo trùm đầu hay tóc -> "chưa rõ" (không tính vi phạm)
+    hood_thr: float = 0.8          # điểm CLIP "mũ áo" tối thiểu
     recheck_every: int = 1         # người đã theo dõi ≥ 8 khung: chỉ phóng to kiểm tra lại mỗi N khung (1 = mỗi khung)
     confirm_imgsz: int = 224       # cỡ ảnh cho lượt xác nhận trên ô nhỏ
     confirm_pad: float = 3.0       # ô xác nhận = 3 lần cỡ ứng viên mũ
@@ -93,13 +96,18 @@ class Track:
     first_t: float = 0.0
     last_t: float = 0.0
     recent: list = field(default_factory=list)  # 10 quan sát gần nhất (1 = thấy nón)
+    hood_frames: int = 0
+    recent_hood: list = field(default_factory=list)
 
-    def add(self, helmet: bool, t: float):
+    def add(self, helmet: bool, t: float, hood: bool = False):
         self.frames += 1
         self.helmet_frames += int(helmet)
+        self.hood_frames += int(hood and not helmet)
         self.last_t = t
         self.recent.append(int(helmet))
+        self.recent_hood.append(int(hood and not helmet))
         del self.recent[:-10]
+        del self.recent_hood[:-10]
 
     @property
     def has_helmet(self) -> bool:
@@ -111,6 +119,22 @@ class Track:
         """Kết luận cho thống kê: theo toàn bộ thời gian xuất hiện."""
         return (self.helmet_frames + 0.5) / (self.frames + 1) >= 0.35
 
+    @property
+    def state(self) -> str:
+        """Trạng thái hiển thị: 'mu' | 'chua_ro' (trùm mũ áo) | 'khong'."""
+        if self.has_helmet:
+            return "mu"
+        no = len(self.recent) - sum(self.recent)
+        return "chua_ro" if no and sum(self.recent_hood) / no >= 0.5 else "khong"
+
+    @property
+    def final_state(self) -> str:
+        """Kết luận thống kê: chỉ tính 'không mũ' khi phần lớn khung không mũ là thấy tóc / đầu trần."""
+        if self.final_helmet:
+            return "mu"
+        no = self.frames - self.helmet_frames
+        return "chua_ro" if no and self.hood_frames / no >= 0.5 else "khong"
+
 
 @dataclass
 class Det:
@@ -119,6 +143,7 @@ class Det:
     tid: int | None
     helmet: bool
     conf: float
+    hood: bool = False   # chưa thấy mũ và vùng đầu giống mũ áo trùm đầu
 
 
 # --------------------------------------------------------------------------- device
@@ -208,6 +233,61 @@ def head_refine(frame, dets, st: Settings):
         if st.head_mode == "override" or conf >= st.head_sure:
             d.helmet = cls == 0
             d.head = box
+
+
+_clip = None
+
+
+def _clip_model():
+    """CLIP ViT-B/32 + đặc trưng chữ cho 2 nhóm câu: mũ áo trùm đầu / đầu trần có tóc."""
+    global _clip
+    with _model_lock:
+        if _clip is None:
+            import torch, clip
+            dev = "cuda" if _pkw()["device"] != "cpu" else "cpu"
+            m, pre = clip.load("ViT-B/32", device=dev, download_root=os.path.join(ROOT, "weights", "clip"))
+            hood = ["a person wearing a hood over the head", "a hooded jacket covering the head", "a raincoat hood covering the head"]
+            hair = ["a person with bare head and visible hair", "the back of a head with black hair", "a person with long hair and no hat"]
+            with torch.no_grad():
+                tf = m.encode_text(clip.tokenize(hood + hair).to(dev)).float()
+                tf /= tf.norm(dim=-1, keepdim=True)
+            _clip = (m, pre, tf, dev, len(hood))
+        return _clip
+
+
+def _hood_crop(frame, hb):
+    x1, y1, x2, y2 = hb
+    s = max(x2 - x1, y2 - y1); cx, cy = (x1 + x2) / 2, (y1 + y2) / 2 + 0.3 * s
+    H, W = frame.shape[:2]; a = 1.2 * s
+    return frame[int(max(0, cy - a)):int(min(H, cy + a)), int(max(0, cx - a)):int(min(W, cx + a))]
+
+
+def hood_scores(frame, head_boxes):
+    """Điểm 'mũ áo trùm đầu' (0–1) cho từng vùng đầu."""
+    if not head_boxes:
+        return []
+    import torch
+    m, pre, tf, dev, nh = _clip_model()
+    crops = [_hood_crop(frame, hb) for hb in head_boxes]
+    valid = [pre(Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))) for c in crops if c.size]
+    if not valid:
+        return [0.0] * len(head_boxes)
+    ims = torch.stack(valid)
+    with torch.no_grad(), _model_lock:
+        f = m.encode_image(ims.to(dev)).float()
+        f /= f.norm(dim=-1, keepdim=True)
+        p = (100 * f @ tf.T).softmax(-1)[:, :nh].sum(-1).cpu().numpy()
+    it = iter(p.tolist())
+    return [next(it) if c.size else 0.0 for c in crops]
+
+
+def hood_check(frame, dets, st: Settings):
+    """Người chưa thấy mũ: nếu vùng đầu là mũ áo trùm đầu (không thấy tóc) -> d.hood = True."""
+    if not st.hood_check:
+        return
+    todo = [d for d in dets if not d.helmet]
+    for d, sc in zip(todo, hood_scores(frame, [d.head for d in todo])):
+        d.hood = sc >= st.hood_thr
 
 
 def load_model():
@@ -388,9 +468,14 @@ def draw_annotations(frame_bgr, dets, loose, tracks, scale=1.0):
 
     for det in dets:
         tr = tracks.get(det.tid) if det.tid is not None else None
-        ok = tr.has_helmet if tr else det.helmet
+        stt = tr.state if tr else ("mu" if det.helmet else "chua_ro" if det.hood else "khong")
         sid = f" #{det.tid}" if det.tid is not None else ""
-        label(det.head, f"Mũ bảo hiểm{sid}" if ok else f"Không bảo hiểm{sid}", GREEN if ok else RED)
+        if stt == "mu":
+            label(det.head, f"Mũ bảo hiểm{sid}", GREEN)
+        elif stt == "chua_ro":
+            label(det.head, f"Trùm mũ áo – chưa rõ{sid}", YELLOW)
+        else:
+            label(det.head, f"Không bảo hiểm{sid}", RED)
     for hb, _ in loose:
         label(hb, "Mũ bảo hiểm", GREEN)
     return out
@@ -413,6 +498,7 @@ class TikTokCanvas:
         self.bot_y = self.HEADER + self.ph + self.GAP
         self.base = self._make_base(title, subtitle)
         self.font_stat = _font(46)
+        self.font_small_stat = _font(38)
         self.font_small = _font(28, bold=False)
         self._footer = {}
 
@@ -460,26 +546,29 @@ class TikTokCanvas:
         img.paste(white_core, (0, 0), white_core)
         return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
 
-    def _footer_img(self, n_ok, n_bad):
-        key = (n_ok, n_bad)
+    def _footer_img(self, n_ok, n_bad, n_unk=0):
+        key = (n_ok, n_bad, n_unk)
         im = self._footer.get(key)
         if im is None:
             strip = self.base[self.H - self.FOOTER:].copy()
             img = Image.fromarray(cv2.cvtColor(strip, cv2.COLOR_BGR2RGB))
             d = ImageDraw.Draw(img)
-            t1, t2 = f"● Có mũ: {n_ok}", f"● Không mũ: {n_bad}"
-            w1, w2 = d.textlength(t1, font=self.font_stat), d.textlength(t2, font=self.font_stat)
-            x = (self.W - (w1 + 60 + w2)) / 2
-            d.text((x, 40), t1, font=self.font_stat, fill=GREEN)
-            d.text((x + w1 + 60, 40), t2, font=self.font_stat, fill=RED)
+            parts = [(f"● Có mũ: {n_ok}", GREEN), (f"● Không mũ: {n_bad}", RED)]
+            if n_unk:
+                parts.append((f"● Chưa rõ: {n_unk}", YELLOW))
+            font = self.font_stat if len(parts) == 2 else self.font_small_stat
+            ws = [d.textlength(t, font=font) for t, _ in parts]
+            x = (self.W - (sum(ws) + 50 * (len(parts) - 1))) / 2
+            for (t, col), w in zip(parts, ws):
+                d.text((x, 40), t, font=font, fill=col); x += w + 50
             im = self._footer[key] = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
         return im
 
-    def compose(self, annotated, original, n_ok, n_bad):
+    def compose(self, annotated, original, n_ok, n_bad, n_unk=0):
         c = self.base.copy()
         c[self.top_y:self.top_y + self.ph, self.px:self.px + self.pw] = annotated
         c[self.bot_y:self.bot_y + self.ph, self.px:self.px + self.pw] = original
-        c[self.H - self.FOOTER:] = self._footer_img(n_ok, n_bad)
+        c[self.H - self.FOOTER:] = self._footer_img(n_ok, n_bad, n_unk)
         return c
 
 
@@ -561,14 +650,17 @@ def detect_image(img_bgr, st: Settings | None = None):
     dets, loose = match(persons, helmets, motos, st, img_bgr.shape[1])
     zoom_verify(img_bgr, dets, st)
     head_refine(img_bgr, dets, st)
+    hood_check(img_bgr, dets, st)
     dets = drop_uncertain(dets, img_bgr.shape[0], st)
     scale = max(1.0, 960 / img_bgr.shape[1])
     big = cv2.resize(img_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC) if scale > 1 else img_bgr
     out = draw_annotations(big, dets, loose, {}, scale)
     n_ok = sum(d.helmet for d in dets) + len(loose)
-    n_bad = sum(not d.helmet for d in dets)
-    return out, {"co_non": n_ok, "khong_non": n_bad, "tong": n_ok + n_bad,
-                 "chi_tiet": [{"box": [round(v) for v in d.box], "co_non": d.helmet,
+    n_unk = sum(d.hood and not d.helmet for d in dets)
+    n_bad = sum(not d.helmet and not d.hood for d in dets)
+    st_of = lambda d: "mu" if d.helmet else "chua_ro" if d.hood else "khong"
+    return out, {"co_non": n_ok, "khong_non": n_bad, "chua_ro": n_unk, "tong": n_ok + n_bad + n_unk,
+                 "chi_tiet": [{"box": [round(v) for v in d.box], "co_non": d.helmet, "trang_thai": st_of(d),
                                "conf": round(d.conf, 2)} for d in dets]}
 
 
@@ -604,6 +696,7 @@ class Pipeline:
                     skip.add(id(d))
         zoom_verify(frame, [d for d in dets if id(d) not in skip], st)
         head_refine(frame, dets, st)
+        hood_check(frame, [d for d in dets if id(d) not in skip], st)
         dets = drop_uncertain(dets, self.H, st)
         t3 = time.perf_counter()
         for d in dets:
@@ -615,7 +708,7 @@ class Pipeline:
             if id(d) in skip:      # không kiểm tra lại khung này -> không thêm quan sát, giữ nhãn cũ
                 tr.last_t = t
                 continue
-            tr.add(d.helmet, t)
+            tr.add(d.helmet, t, d.hood)
         p["phat_hien"] += t1 - t0
         p["xac_nhan"] += t2 - t1
         p["phong_to"] += t3 - t2
@@ -624,8 +717,8 @@ class Pipeline:
 
     def counts(self):
         conf_tr = [tr for tr in self.tracks.values() if tr.frames >= self.st.min_frames]
-        n_ok = sum(tr.final_helmet for tr in conf_tr)
-        return n_ok, len(conf_tr) - n_ok
+        states = [tr.final_state for tr in conf_tr]
+        return states.count("mu"), states.count("khong"), states.count("chua_ro")
 
     def ms_per_stage(self):
         return {k: round(1000 * v / max(1, self.n), 1) for k, v in self.prof.items()}
@@ -672,9 +765,9 @@ def process_video(src, dst, st: Settings | None = None, progress=None, cancel=No
             item = wq.get()
             if item is None:
                 return
-            ann, src_vis, n_ok, n_bad = item
+            ann, src_vis, n_ok, n_bad, n_unk = item
             try:
-                writer.write(canvas.compose(ann, src_vis, n_ok, n_bad) if canvas else ann)
+                writer.write(canvas.compose(ann, src_vis, n_ok, n_bad, n_unk) if canvas else ann)
             except Exception as e:  # noqa: BLE001  - không để luồng ghi chết làm treo hàng đợi
                 wq_err.append(e)
 
@@ -683,7 +776,7 @@ def process_video(src, dst, st: Settings | None = None, progress=None, cancel=No
     timeline = []  # mỗi giây: số người có/không nón đang thấy
     last = ([], [])
     idx = 0
-    sec_bucket = {"ok": set(), "bad": set()}
+    sec_bucket = {"ok": set(), "bad": set(), "unk": set()}
     try:
         while True:
             if cancel and cancel():
@@ -698,7 +791,7 @@ def process_video(src, dst, st: Settings | None = None, progress=None, cancel=No
             for d in dets:
                 tr = tracks.get(d.tid)
                 if tr and tr.frames >= st.min_frames:
-                    sec_bucket["ok" if tr.has_helmet else "bad"].add(d.tid)
+                    sec_bucket[{"mu": "ok", "khong": "bad", "chua_ro": "unk"}[tr.state]].add(d.tid)
 
             tv = time.perf_counter()
             src_vis = frame if vis_size == (W, H) else cv2.resize(
@@ -709,8 +802,8 @@ def process_video(src, dst, st: Settings | None = None, progress=None, cancel=No
 
             if (idx + 1) % int(round(fps)) == 0:
                 timeline.append({"t": round(t, 1), "co_non": len(sec_bucket["ok"]),
-                                 "khong_non": len(sec_bucket["bad"])})
-                sec_bucket = {"ok": set(), "bad": set()}
+                                 "khong_non": len(sec_bucket["bad"]), "chua_ro": len(sec_bucket["unk"])})
+                sec_bucket = {"ok": set(), "bad": set(), "unk": set()}
             idx += 1
             if progress and idx % 5 == 0:
                 progress(min(95.0, 95.0 * idx / max(1, total)), f"Khung {idx}/{total}")
@@ -746,17 +839,19 @@ def process_video(src, dst, st: Settings | None = None, progress=None, cancel=No
     shutil.rmtree(tmpdir, ignore_errors=True)
 
     people = [tr for tr in tracks.values() if tr.frames >= st.min_frames]
-    n_ok = sum(tr.final_helmet for tr in people)
+    states = [tr.final_state for tr in people]
+    n_ok, n_unk = states.count("mu"), states.count("chua_ro")
     stats = {
         "tong_nguoi": len(people),
         "co_non": n_ok,
-        "khong_non": len(people) - n_ok,
+        "khong_non": states.count("khong"),
+        "chua_ro": n_unk,
         "ti_le_co_non": round(100 * n_ok / len(people), 1) if people else 0,
         "so_khung": idx,
         "fps": round(fps, 2),
         "thoi_luong": round(idx / fps, 2),
         "timeline": timeline,
-        "nguoi": sorted(({"id": tr.tid, "co_non": tr.final_helmet, "so_khung": tr.frames,
+        "nguoi": sorted(({"id": tr.tid, "co_non": tr.final_helmet, "trang_thai": tr.final_state, "so_khung": tr.frames,
                           "tu": round(tr.first_t, 1), "den": round(tr.last_t, 1)} for tr in people),
                         key=lambda x: x["tu"]),
         "cai_dat": asdict(st),

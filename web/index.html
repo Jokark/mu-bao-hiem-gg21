@@ -9,7 +9,7 @@
     --bg: #0d1110; --panel: #161b19; --panel2: #1c2220; --line: #2a322f;
     --ink: #e8efec; --ink2: #a9b5b0; --muted: #6f7c77;
     --accent: #3ef08a;
-    --ok: #13a07a; --bad: #f25c54;      /* cặp màu đã kiểm tra mù màu trên nền tối */
+    --ok: #13a07a; --bad: #f25c54; --unk: #a97c00;      /* cặp màu đã kiểm tra mù màu trên nền tối */
     --radius: 12px;
   }
   * { box-sizing: border-box; }
@@ -64,7 +64,7 @@
   .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
   .progress .t { display: flex; justify-content: space-between; color: var(--ink2); margin-top: 6px; font-size: 13px; }
-  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 14px; }
   .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
   .tile .k { color: var(--ink2); font-size: 12px; display: flex; align-items: center; gap: 6px; }
   .tile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
@@ -143,6 +143,8 @@
         <label><input id="confirm_helmet" type="checkbox" checked> Xác nhận chéo mũ (chống nhận tóc thành mũ)</label></div>
       <div class="row" title="Mô hình nhóm tự huấn luyện từ camera trực tiếp Đà Nẵng. Tốt cho camera đặt trên cao (F1 0,735 → 0,857), kém hơn chút với video quay ngang từ phía sau.">
         <label><input id="head_vote" type="checkbox"> Dùng mô hình tự huấn luyện (camera trên cao)</label></div>
+      <div class="row" title="Người không thấy mũ mà đầu bị mũ áo / áo mưa trùm kín (không thấy tóc): xếp 'chưa rõ', không tính là vi phạm">
+        <label><input id="hood_check" type="checkbox" checked> Tách riêng người trùm mũ áo (chưa rõ)</label></div>
       <div class="row"><label><input id="riders_only" type="checkbox"> Chỉ xét người ngồi trên xe máy</label></div>
       <div id="titleBox"><label class="hint">Tiêu đề (bản 9:16)</label>
         <textarea id="title">ỨNG DỤNG PHÁT HIỆN
@@ -177,6 +179,7 @@ CÓ ĐỘI MŨ BẢO HIỂM ?</textarea></div>
       <div class="tile"><div class="k">Tổng người</div><div class="v" id="tTotal">–</div></div>
       <div class="tile"><div class="k"><i class="sw" style="background:var(--ok)"></i>Có mũ</div><div class="v" id="tOk">–</div></div>
       <div class="tile"><div class="k"><i class="sw" style="background:var(--bad)"></i>Không mũ</div><div class="v" id="tBad">–</div></div>
+      <div class="tile" title="Trùm mũ áo / áo mưa che kín đầu, không thấy tóc – có thể có mũ bên trong, không tính là vi phạm"><div class="k"><i class="sw" style="background:var(--unk)"></i>Chưa rõ (trùm mũ áo)</div><div class="v" id="tUnk">–</div></div>
       <div class="tile"><div class="k">Tỉ lệ có mũ</div><div class="v" id="tRate">–</div></div>
       <div class="tile"><div class="k">Thời gian xử lý</div><div class="v" id="tTime">–</div><div class="hint" id="tSpeed"></div></div>
     </div>
@@ -187,6 +190,7 @@ CÓ ĐỘI MŨ BẢO HIỂM ?</textarea></div>
         <div class="legend">
           <span><i class="sw" style="background:var(--ok)"></i>Có mũ</span>
           <span><i class="sw" style="background:var(--bad)"></i>Không mũ</span>
+          <span><i class="sw" style="background:var(--unk)"></i>Chưa rõ</span>
           <button id="btnTable" style="padding:3px 10px;font-size:12px">Xem dạng bảng</button>
         </div>
       </div>
@@ -271,7 +275,7 @@ function settingsForm() {
   const fd = new FormData();
   ['layout', 'imgsz', 'conf_person', 'conf_helmet', 'judge_ratio', 'stride', 'max_seconds', 'title']
     .forEach(k => fd.append(k, $('#' + k).value));
-  ['zoom_check', 'riders_only', 'confirm_helmet'].forEach(k => fd.append(k, $('#' + k).checked ? '1' : '0'));
+  ['zoom_check', 'riders_only', 'confirm_helmet', 'hood_check'].forEach(k => fd.append(k, $('#' + k).checked ? '1' : '0'));
   fd.append('head_mode', $('#head_vote').checked ? 'vote' : 'off');
   return fd;
 }
@@ -299,18 +303,20 @@ async function runFrame() {
     $('#outBox').innerHTML = `<img src="${j.image}">`;
     $('#dl').href = j.image; $('#dl').download = 'khung_ketqua.jpg'; $('#dl').classList.remove('hidden');
     const s = j.stats;
-    setTiles(s.tong, s.co_non, s.khong_non, s.tong ? (100 * s.co_non / s.tong).toFixed(0) + '%' : '–', s.ms + ' ms');
+    setTiles(s.tong, s.co_non, s.khong_non, s.tong ? (100 * s.co_non / s.tong).toFixed(0) + '%' : '–', s.ms + ' ms', s.chua_ro);
     $('#tSpeed').textContent = '';
-    $('#frameDets').innerHTML = s.chi_tiet.length ? s.chi_tiet.map((d, i) => `<tr><td>${i + 1}</td><td>${verdict(d.co_non)}</td>
+    $('#frameDets').innerHTML = s.chi_tiet.length ? s.chi_tiet.map((d, i) => `<tr><td>${i + 1}</td><td>${verdict(d.trang_thai ?? d.co_non)}</td>
         <td>${d.conf}</td><td>${d.box.join(', ')}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Không thấy người nào</td></tr>';
   } catch (e) { $('#outBox').innerHTML = `<div class="empty err">Lỗi: ${e.message}</div>`; }
   $('#btnFrame').disabled = false;
 }
 $('#btnFrame').onclick = runFrame;
 
-const verdict = ok => `<span class="pill"><i class="sw" style="background:var(--${ok ? 'ok' : 'bad'})"></i>${ok ? 'Có mũ' : 'Không mũ'}</span>`;
-function setTiles(total, ok, bad, rate, time) {
-  $('#tTotal').textContent = total; $('#tOk').textContent = ok; $('#tBad').textContent = bad;
+const VERD = { mu: ['ok', 'Có mũ'], khong: ['bad', 'Không mũ'], chua_ro: ['unk', 'Chưa rõ (trùm mũ áo)'] };
+const verdict = st => { const k = typeof st === 'string' ? st : (st ? 'mu' : 'khong'); const [c, t] = VERD[k] || VERD.khong;
+  return `<span class="pill"><i class="sw" style="background:var(--${c})"></i>${t}</span>`; };
+function setTiles(total, ok, bad, rate, time, unk) {
+  $('#tTotal').textContent = total; $('#tOk').textContent = ok; $('#tBad').textContent = bad; $('#tUnk').textContent = unk ?? 0;
   $('#tRate').textContent = rate; $('#tTime').textContent = time;
 }
 
@@ -355,11 +361,11 @@ function showResult(j) {
   $('#outBox').innerHTML = `<video id="outVid" src="${url}" controls playsinline></video>`;
   $('#dl').href = j.output_url; $('#dl').download = j.output_url.split('/').pop(); $('#dl').classList.remove('hidden');
   const s = j.stats;
-  setTiles(s.tong_nguoi, s.co_non, s.khong_non, s.ti_le_co_non + '%', ((j.finished - j.started)).toFixed(0) + ' s');
+  setTiles(s.tong_nguoi, s.co_non, s.khong_non, s.ti_le_co_non + '%', ((j.finished - j.started)).toFixed(0) + ' s', s.chua_ro);
   const sp = s.toc_do;
   $('#tSpeed').textContent = sp ? `${sp.fps_xu_ly} khung/giây · ${sp.lan_realtime}× realtime · ${sp.thiet_bi}` : '';
   drawChart(s.timeline);
-  $('#people').innerHTML = s.nguoi.length ? s.nguoi.map(p => `<tr data-t="${p.tu}"><td>#${p.id}</td><td>${verdict(p.co_non)}</td>
+  $('#people').innerHTML = s.nguoi.length ? s.nguoi.map(p => `<tr data-t="${p.tu}"><td>#${p.id}</td><td>${verdict(p.trang_thai ?? p.co_non)}</td>
       <td>${p.tu}s → ${p.den}s</td><td>${p.so_khung}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Không có ai</td></tr>';
   document.querySelectorAll('#people tr[data-t]').forEach(tr => tr.onclick = () => {
     const v = $('#outVid'); if (v) { v.currentTime = +tr.dataset.t; v.play(); }
@@ -372,7 +378,7 @@ function drawChart(tl) {
   if (!tl || !tl.length) { box.innerHTML = '<div class="empty">Không có dữ liệu</div>'; return; }
   const W = box.clientWidth, H = box.clientHeight, m = { l: 34, r: 8, t: 10, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const max = Math.max(1, ...tl.map(d => d.co_non + d.khong_non));
+  const max = Math.max(1, ...tl.map(d => d.co_non + d.khong_non + (d.chua_ro || 0)));
   const step = Math.max(1, Math.ceil(max / 4)); const top = step * Math.ceil(max / step);
   const y = v => m.t + ih - (v / top) * ih;
   const bw = Math.max(4, Math.min(28, iw / tl.length - 6));
@@ -386,11 +392,14 @@ function drawChart(tl) {
   }
   const every = Math.ceil(tl.length / 12);
   tl.forEach((d, i) => {
-    const okH = (d.co_non / top) * ih, badH = (d.khong_non / top) * ih, gap = d.co_non && d.khong_non ? 2 : 0;
+    const unk = d.chua_ro || 0;
+    const okH = (d.co_non / top) * ih, badH = (d.khong_non / top) * ih, unkH = (unk / top) * ih;
+    const gap = d.co_non && (d.khong_non || unk) ? 2 : 0, gap2 = d.khong_non && unk ? 2 : 0;
     const x0 = x(i) - bw / 2;
     // đoạn dưới (có nón) neo vào trục; đoạn trên (không mũ) bo góc 4px ở đầu
-    if (d.co_non) g += barPath(x0, y(0) - okH, bw, okH, !d.khong_non, 'var(--ok)');
-    if (d.khong_non) g += barPath(x0, y(0) - okH - badH, bw, badH - gap, true, 'var(--bad)');
+    if (d.co_non) g += barPath(x0, y(0) - okH, bw, okH, !d.khong_non && !unk, 'var(--ok)');
+    if (d.khong_non) g += barPath(x0, y(0) - okH - badH, bw, badH - gap, !unk, 'var(--bad)');
+    if (unk) g += barPath(x0, y(0) - okH - badH - unkH, bw, unkH - (gap2 || (d.khong_non ? 0 : gap)), true, 'var(--unk)');
     if (i % every === 0) g += `<text x="${x(i)}" y="${H - 6}" fill="#6f7c77" font-size="11" text-anchor="middle">${Math.round(d.t)}s</text>`;
     g += `<rect class="hit" data-i="${i}" x="${x(i) - iw / tl.length / 2}" y="${m.t}" width="${iw / tl.length}" height="${ih}" fill="transparent"/>`;
   });
@@ -400,7 +409,8 @@ function drawChart(tl) {
     r.onmousemove = e => {
       const d = tl[+r.dataset.i];
       tip.innerHTML = `<b>Giây ${Math.round(d.t)}</b><div class="r"><i class="sw" style="background:var(--ok)"></i>Có mũ: ${d.co_non}</div>
-                       <div class="r"><i class="sw" style="background:var(--bad)"></i>Không mũ: ${d.khong_non}</div>`;
+                       <div class="r"><i class="sw" style="background:var(--bad)"></i>Không mũ: ${d.khong_non}</div>
+                       <div class="r"><i class="sw" style="background:var(--unk)"></i>Chưa rõ: ${d.chua_ro || 0}</div>`;
       const b = box.getBoundingClientRect(); tip.style.display = 'block';
       let lx = e.clientX - b.left + 12; if (lx > b.width - 130) lx -= 150;
       tip.style.left = lx + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px';
@@ -409,8 +419,8 @@ function drawChart(tl) {
     r.onmouseleave = () => { tip.style.display = 'none'; r.setAttribute('fill', 'transparent'); };
     r.onclick = () => { const v = $('#outVid'); if (v) { v.currentTime = tl[+r.dataset.i].t - 0.9; v.play(); } };
   });
-  $('#chartTable').innerHTML = `<table><thead><tr><th>Giây</th><th>Có mũ</th><th>Không mũ</th></tr></thead><tbody>${
-    tl.map(d => `<tr><td>${Math.round(d.t)}</td><td>${d.co_non}</td><td>${d.khong_non}</td></tr>`).join('')}</tbody></table>`;
+  $('#chartTable').innerHTML = `<table><thead><tr><th>Giây</th><th>Có mũ</th><th>Không mũ</th><th>Chưa rõ</th></tr></thead><tbody>${
+    tl.map(d => `<tr><td>${Math.round(d.t)}</td><td>${d.co_non}</td><td>${d.khong_non}</td><td>${d.chua_ro || 0}</td></tr>`).join('')}</tbody></table>`;
 }
 function barPath(x, y, w, h, roundTop, fill) {
   if (h <= 0) return '';

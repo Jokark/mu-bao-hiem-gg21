@@ -1,0 +1,386 @@
+[
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.064
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.354
+},
+{
+"nhom": "v12",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.996
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.025
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.158
+},
+{
+"nhom": "v12",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.865
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.09,
+"clip_hood": 0.102
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.052
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.038
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.023
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.311,
+"clip_hood": 0.077
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.075,
+"clip_hood": 0.088
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.107
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.01
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.209,
+"clip_hood": 0.067
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.373
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.541
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.076,
+"clip_hood": 0.073
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.112
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.185
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.789
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.413,
+"clip_hood": 0.842
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.47
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.054,
+"clip_hood": 0.107
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.146
+},
+{
+"nhom": "v12",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.099
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.764
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.358
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.576,
+"clip_hood": 0.652
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.207,
+"clip_hood": 0.662
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.521
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.316,
+"clip_hood": 0.983
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.191,
+"clip_hood": 0.595
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.037
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.227,
+"clip_hood": 0.021
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.345,
+"clip_hood": 0.502
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.173,
+"clip_hood": 0.756
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.343,
+"clip_hood": 0.997
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.076,
+"clip_hood": 0.176
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.264,
+"clip_hood": 0.237
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.055,
+"clip_hood": 0.687
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.057,
+"clip_hood": 0.064
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.252
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.679
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.165
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.157,
+"clip_hood": 0.99
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.81
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.475,
+"clip_hood": 0.866
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.158
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.613
+},
+{
+"nhom": "cam",
+"nhan": "T",
+"yw_hood": 0.381,
+"clip_hood": 0.939
+},
+{
+"nhom": "cam",
+"nhan": "N",
+"yw_hood": 0.0,
+"clip_hood": 0.606
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.989
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.986
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.999
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.998
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.071,
+"clip_hood": 0.998
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.998
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.085,
+"clip_hood": 0.993
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.061,
+"clip_hood": 0.996
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.066,
+"clip_hood": 0.991
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.056,
+"clip_hood": 0.993
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.205,
+"clip_hood": 0.993
+},
+{
+"nhom": "train",
+"nhan": "T",
+"yw_hood": 0.0,
+"clip_hood": 0.971
+}
+]

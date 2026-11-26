@@ -129,3 +129,28 @@ Nguồn: luồng YouTube trực tiếp “Camera PTZ … Đà Nẵng” (`G_G8A6
 
 → Bật mô hình tự huấn luyện cho camera đặt trên cao (`--head` / ô “Dùng mô hình tự huấn luyện” trên web); để tắt với video quay ngang từ phía sau.
 Ngưỡng 0,7 được chọn sau khi xem bộ test camera nên con số có phần lạc quan (ngưỡng 0,5: F1 0.811).
+
+## Người trùm mũ áo / áo mưa – trạng thái “chưa rõ”
+
+Áo chống nắng hoặc áo mưa trùm lên mũ bảo hiểm: nếu bên trong có đội mũ thì vẫn là đội mũ, nhưng camera không thấy vỏ mũ.
+Theo cách gán nhãn phổ biến (lớp `head_unknown`), tool **không** kết luận “không mũ” mà xếp **“Trùm mũ áo – chưa rõ”** (khung vàng, không tính vi phạm).
+Chỉ báo “không mũ” khi thấy tóc / đầu trần.
+
+Cách làm: người chưa thấy mũ → cắt vùng đầu, CLIP ViT-B/32 so 2 nhóm câu “mũ áo trùm đầu” / “đầu trần có tóc”; điểm ≥ 0,8 → chưa rõ.
+Kết luận cuối theo cả quãng xuất hiện (≥ 50% số khung không thấy mũ là trùm mũ áo → chưa rõ). Tắt bằng `--no-hood` hoặc bỏ chọn trên web.
+Đã thử YOLO-World với câu “hood”: không dùng được (bắt 4/22 ca).
+
+Đo (`eval/hood_eval.py`, `eval/eval_hood_final.py`; nhãn T = trùm mũ áo, 22 ca; ngưỡng 0,8 chọn trên chính bộ mẫu này nên có phần lạc quan):
+
+| Bộ test | Cấu hình | Bắt đúng không mũ | Báo nhầm vi phạm: có mũ | Báo nhầm vi phạm: trùm mũ áo | F1 |
+|---|---|---|---|---|---|
+| Camera Đà Nẵng | không tách | 18/18 | 13 | 6/8 | 0.655 |
+| | tách trùm mũ áo | 18/18 | 1 | 2/8 | 0.923 |
+| | tự train + tách | 18/18 | 0 | 1/8 | 0.973 |
+| Video 1 + 2 | không tách | 23/24 | 2 | 2/2 | 0.902 |
+| | tách trùm mũ áo | 22/24 | 1 | 0/2 | 0.936 |
+
+Chi phí: GPU 53.4 ms/khung (đầu-cuối). Hạn chế: 1 người không mũ tóc dày, xù bị xếp “chưa rõ”.
+
+Repo / tài liệu tham khảo cho vấn đề này: hướng dẫn gán nhãn có lớp `head_unknown` (DataVLab), Helm-Detector-DL (ghi nhận nhầm “cap or hood”),
+Nqhia/helmet-detection (bỏ phiếu theo cả quãng theo dõi), bộ dữ liệu MHDD (camera giao thông Việt Nam, CC BY 4.0), EMHDD (có cảnh mưa).

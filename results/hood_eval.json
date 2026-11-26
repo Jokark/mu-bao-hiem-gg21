@@ -1,0 +1,152 @@
+{
+ "video12/khong_tach": {
+  "dem": {
+   "H": {
+    "mu": 35,
+    "khong": 2,
+    "chua_ro": 0
+   },
+   "N": {
+    "mu": 1,
+    "khong": 23,
+    "chua_ro": 0
+   },
+   "T": {
+    "mu": 0,
+    "khong": 2,
+    "chua_ro": 0
+   }
+  },
+  "bat_dung_khong_mu": "23/24",
+  "bao_nham_vi_pham_nguoi_co_mu": 2,
+  "bao_nham_vi_pham_nguoi_trum_mu_ao": "2/2",
+  "P": 0.852,
+  "R": 0.958,
+  "F1": 0.902
+ },
+ "video12/tach_trum_mu_ao": {
+  "dem": {
+   "H": {
+    "mu": 35,
+    "khong": 1,
+    "chua_ro": 1
+   },
+   "N": {
+    "mu": 1,
+    "khong": 22,
+    "chua_ro": 1
+   },
+   "T": {
+    "mu": 0,
+    "khong": 0,
+    "chua_ro": 2
+   }
+  },
+  "bat_dung_khong_mu": "22/24",
+  "bao_nham_vi_pham_nguoi_co_mu": 1,
+  "bao_nham_vi_pham_nguoi_trum_mu_ao": "0/2",
+  "P": 0.957,
+  "R": 0.917,
+  "F1": 0.936
+ },
+ "camera/khong_tach": {
+  "dem": {
+   "H": {
+    "mu": 90,
+    "khong": 13,
+    "chua_ro": 0
+   },
+   "N": {
+    "mu": 0,
+    "khong": 18,
+    "chua_ro": 0
+   },
+   "T": {
+    "mu": 2,
+    "khong": 6,
+    "chua_ro": 0
+   }
+  },
+  "bat_dung_khong_mu": "18/18",
+  "bao_nham_vi_pham_nguoi_co_mu": 13,
+  "bao_nham_vi_pham_nguoi_trum_mu_ao": "6/8",
+  "P": 0.486,
+  "R": 1.0,
+  "F1": 0.655
+ },
+ "camera/tach_trum_mu_ao": {
+  "dem": {
+   "H": {
+    "mu": 90,
+    "khong": 1,
+    "chua_ro": 12
+   },
+   "N": {
+    "mu": 0,
+    "khong": 18,
+    "chua_ro": 0
+   },
+   "T": {
+    "mu": 2,
+    "khong": 2,
+    "chua_ro": 4
+   }
+  },
+  "bat_dung_khong_mu": "18/18",
+  "bao_nham_vi_pham_nguoi_co_mu": 1,
+  "bao_nham_vi_pham_nguoi_trum_mu_ao": "2/8",
+  "P": 0.857,
+  "R": 1.0,
+  "F1": 0.923
+ },
+ "camera/tu_train": {
+  "dem": {
+   "H": {
+    "mu": 97,
+    "khong": 6,
+    "chua_ro": 0
+   },
+   "N": {
+    "mu": 0,
+    "khong": 18,
+    "chua_ro": 0
+   },
+   "T": {
+    "mu": 3,
+    "khong": 5,
+    "chua_ro": 0
+   }
+  },
+  "bat_dung_khong_mu": "18/18",
+  "bao_nham_vi_pham_nguoi_co_mu": 6,
+  "bao_nham_vi_pham_nguoi_trum_mu_ao": "5/8",
+  "P": 0.621,
+  "R": 1.0,
+  "F1": 0.766
+ },
+ "camera/tu_train+tach_trum_mu_ao": {
+  "dem": {
+   "H": {
+    "mu": 97,
+    "khong": 0,
+    "chua_ro": 6
+   },
+   "N": {
+    "mu": 0,
+    "khong": 18,
+    "chua_ro": 0
+   },
+   "T": {
+    "mu": 3,
+    "khong": 1,
+    "chua_ro": 4
+   }
+  },
+  "bat_dung_khong_mu": "18/18",
+  "bao_nham_vi_pham_nguoi_co_mu": 0,
+  "bao_nham_vi_pham_nguoi_trum_mu_ao": "1/8",
+  "P": 0.947,
+  "R": 1.0,
+  "F1": 0.973
+ }
+}
