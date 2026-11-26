@@ -1,4 +1,5 @@
-models/
+models/*
+!models/head-helmet.pt
 weights/
 outputs/
 uploads/
@@ -7,3 +8,6 @@ __pycache__/
 *.log
 jobs.json
 eval/frame_*.png
+train/dataset/
+train/data.yaml
+train/runs/head/

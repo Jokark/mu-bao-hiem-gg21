@@ -1,0 +1,26 @@
+{
+ "cau_hinh": "cpu_moi_recheck5",
+ "code": "new",
+ "imgsz": 960,
+ "cuda": false,
+ "so_khung": 160,
+ "giay_tong": 29.3,
+ "ms_khung_tong": 183.1,
+ "fps_tong": 5.5,
+ "toc_do": {
+  "thiet_bi": "CPU",
+  "giay_xu_ly_khung": 28.43,
+  "ms_moi_khung": 177.7,
+  "fps_xu_ly": 5.6,
+  "lan_realtime": 0.28,
+  "ms_tung_buoc": {
+   "phat_hien": 114.5,
+   "xac_nhan": 13.1,
+   "phong_to": 47.5,
+   "ve": 1.4
+  }
+ },
+ "tong_nguoi": 11,
+ "co_mu": 3,
+ "khong_mu": 8
+}

@@ -1,0 +1,14 @@
+{
+ "cau_hinh": "cpu_cu",
+ "code": "old",
+ "imgsz": 960,
+ "cuda": false,
+ "so_khung": 160,
+ "giay_tong": 44.7,
+ "ms_khung_tong": 279.4,
+ "fps_tong": 3.6,
+ "toc_do": null,
+ "tong_nguoi": 11,
+ "co_mu": 2,
+ "khong_mu": 9
+}

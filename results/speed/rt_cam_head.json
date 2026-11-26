@@ -1,0 +1,20 @@
+{
+ "thiet_bi": "NVIDIA GeForce RTX 3050 (FP16)",
+ "imgsz": 960,
+ "xac_nhan_cheo": true,
+ "mo_hinh_tu_train": true,
+ "fps_nguon": 30.0,
+ "khung_nguon_da_doc": 3000,
+ "khung_da_xu_ly": 1161,
+ "ti_le_khung_xu_ly": 0.387,
+ "fps_xu_ly": 12.2,
+ "ms_khung_trung_vi": 80.8,
+ "ms_khung_p95": 118.5,
+ "ms_tung_buoc": {
+  "phat_hien": 15.2,
+  "xac_nhan": 9.1,
+  "phong_to": 55.9
+ },
+ "co_mu": 225,
+ "khong_mu": 24
+}

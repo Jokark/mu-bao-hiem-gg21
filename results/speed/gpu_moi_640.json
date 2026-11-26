@@ -1,0 +1,26 @@
+{
+ "cau_hinh": "gpu_moi_640",
+ "code": "new",
+ "imgsz": 640,
+ "cuda": true,
+ "so_khung": 160,
+ "giay_tong": 6.55,
+ "ms_khung_tong": 41.0,
+ "fps_tong": 24.4,
+ "toc_do": {
+  "thiet_bi": "NVIDIA GeForce RTX 3050 (FP16)",
+  "giay_xu_ly_khung": 5.74,
+  "ms_moi_khung": 35.8,
+  "fps_xu_ly": 27.9,
+  "lan_realtime": 1.39,
+  "ms_tung_buoc": {
+   "phat_hien": 12.2,
+   "xac_nhan": 1.1,
+   "phong_to": 20.4,
+   "ve": 1.2
+  }
+ },
+ "tong_nguoi": 12,
+ "co_mu": 2,
+ "khong_mu": 10
+}

@@ -141,6 +141,8 @@
       <div class="row"><label><input id="zoom_check" type="checkbox" checked> Phóng to vùng đầu kiểm tra lại</label></div>
       <div class="row" title="Ứng viên mũ phải được lớp 'safety/crash helmet' xác nhận (trừ khi độ tin cậy ≥ 0,45). Giảm lỗi nhận tóc đen nhìn từ sau thành mũ; chậm hơn ~65%.">
         <label><input id="confirm_helmet" type="checkbox" checked> Xác nhận chéo mũ (chống nhận tóc thành mũ)</label></div>
+      <div class="row" title="Mô hình nhóm tự huấn luyện từ camera trực tiếp Đà Nẵng. Tốt cho camera đặt trên cao (F1 0,735 → 0,857), kém hơn chút với video quay ngang từ phía sau.">
+        <label><input id="head_vote" type="checkbox"> Dùng mô hình tự huấn luyện (camera trên cao)</label></div>
       <div class="row"><label><input id="riders_only" type="checkbox"> Chỉ xét người ngồi trên xe máy</label></div>
       <div id="titleBox"><label class="hint">Tiêu đề (bản 9:16)</label>
         <textarea id="title">ỨNG DỤNG PHÁT HIỆN
@@ -149,7 +151,7 @@ CÓ ĐỘI MŨ BẢO HIỂM ?</textarea></div>
         <button id="btnFrame" title="Chạy trên khung hình đang dừng của video đầu vào">⚡ Thử khung hiện tại</button>
         <button id="btnRun" class="primary">▶ Chạy cả video</button>
       </div>
-      <div class="hint">CPU: ~0,3 giây/khung (video 7 giây ≈ 1 phút). Có thể chạy “Thử khung hiện tại” để xem nhanh.</div>
+      <div class="hint">Tốc độ phụ thuộc máy: có card NVIDIA + PyTorch CUDA thì nhanh hơn CPU nhiều lần. Có thể chạy “Thử khung hiện tại” để xem nhanh.</div>
     </div>
 
     <div class="card">
@@ -176,7 +178,7 @@ CÓ ĐỘI MŨ BẢO HIỂM ?</textarea></div>
       <div class="tile"><div class="k"><i class="sw" style="background:var(--ok)"></i>Có mũ</div><div class="v" id="tOk">–</div></div>
       <div class="tile"><div class="k"><i class="sw" style="background:var(--bad)"></i>Không mũ</div><div class="v" id="tBad">–</div></div>
       <div class="tile"><div class="k">Tỉ lệ có mũ</div><div class="v" id="tRate">–</div></div>
-      <div class="tile"><div class="k">Thời gian xử lý</div><div class="v" id="tTime">–</div></div>
+      <div class="tile"><div class="k">Thời gian xử lý</div><div class="v" id="tTime">–</div><div class="hint" id="tSpeed"></div></div>
     </div>
 
     <div class="card chart-card">
@@ -270,6 +272,7 @@ function settingsForm() {
   ['layout', 'imgsz', 'conf_person', 'conf_helmet', 'judge_ratio', 'stride', 'max_seconds', 'title']
     .forEach(k => fd.append(k, $('#' + k).value));
   ['zoom_check', 'riders_only', 'confirm_helmet'].forEach(k => fd.append(k, $('#' + k).checked ? '1' : '0'));
+  fd.append('head_mode', $('#head_vote').checked ? 'vote' : 'off');
   return fd;
 }
 
@@ -297,6 +300,7 @@ async function runFrame() {
     $('#dl').href = j.image; $('#dl').download = 'khung_ketqua.jpg'; $('#dl').classList.remove('hidden');
     const s = j.stats;
     setTiles(s.tong, s.co_non, s.khong_non, s.tong ? (100 * s.co_non / s.tong).toFixed(0) + '%' : '–', s.ms + ' ms');
+    $('#tSpeed').textContent = '';
     $('#frameDets').innerHTML = s.chi_tiet.length ? s.chi_tiet.map((d, i) => `<tr><td>${i + 1}</td><td>${verdict(d.co_non)}</td>
         <td>${d.conf}</td><td>${d.box.join(', ')}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Không thấy người nào</td></tr>';
   } catch (e) { $('#outBox').innerHTML = `<div class="empty err">Lỗi: ${e.message}</div>`; }
@@ -352,6 +356,8 @@ function showResult(j) {
   $('#dl').href = j.output_url; $('#dl').download = j.output_url.split('/').pop(); $('#dl').classList.remove('hidden');
   const s = j.stats;
   setTiles(s.tong_nguoi, s.co_non, s.khong_non, s.ti_le_co_non + '%', ((j.finished - j.started)).toFixed(0) + ' s');
+  const sp = s.toc_do;
+  $('#tSpeed').textContent = sp ? `${sp.fps_xu_ly} khung/giây · ${sp.lan_realtime}× realtime · ${sp.thiet_bi}` : '';
   drawChart(s.timeline);
   $('#people').innerHTML = s.nguoi.length ? s.nguoi.map(p => `<tr data-t="${p.tu}"><td>#${p.id}</td><td>${verdict(p.co_non)}</td>
       <td>${p.tu}s → ${p.den}s</td><td>${p.so_khung}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Không có ai</td></tr>';

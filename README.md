@@ -65,12 +65,6 @@ python helmet_detect.py video.mp4 --layout plain --imgsz 1280 --riders-only
 - Chạy CPU ~0,3 giây/khung. Máy có GPU NVIDIA: cài PyTorch bản CUDA để nhanh hơn nhiều
   (`pip install torch --index-url https://download.pytorch.org/whl/cu121`).
 
-## Số liệu trong báo cáo
-
-- `bench.py` → `bench.json`: tốc độ phát hiện theo imgsz.
-- `bench2.py` → `results/bench2.json`: đối chứng trên cảnh toàn người đội mũ (bật dần từng cải tiến).
-- `run_scene.py <tên video>` → `results/<tên>.json`: thống kê từng cảnh với cấu hình đầy đủ.
-
 ## Đánh giá trên bộ nhãn tay (thư mục `eval/`)
 
 17 khung hình từ 6 video test, cắt vùng đầu của mọi người cao ≥ 15% khung (77 người), gán nhãn bằng mắt
@@ -89,12 +83,49 @@ Lỗi chính của cách cũ: nhìn từ phía sau, tóc đen ngắn bị nhận
 có độ tin cậy < 0,45 phải được mô hình xác nhận (lớp "safety helmet"/"crash helmet", chạy lượt riêng) ở cùng vị trí.
 Tắt bằng `--no-confirm` hoặc bỏ chọn "Xác nhận chéo mũ" trên web nếu cần nhanh.
 
-## Thông tin
+## Tốc độ và chế độ realtime
 
-Đồ án môn CS417E – Nhóm 9: Trần Cảnh Thuận (30211127369), Đặng Ngọc Quãng (30212333003), Trần Công Tú (30212341312).
+Đo đầu-cuối (phát hiện + vẽ + ghi video 9:16) trên `v2_canh1_doan_xe` (160 khung), script `eval/eval_speed.py`:
 
-Mô hình `models/yolov8s-worldv2.pt` tự tải về khi chạy lần đầu (thư mục `models/` không đưa lên Git).
+| Cấu hình | ms/khung | khung/giây |
+|---|---|---|
+| CPU – code cũ | 279.4 | 3.6 |
+| CPU – code mới | 250.3 | 4.0 |
+| CPU – code mới, kiểm tra lại mỗi 5 khung | 183.1 | 5.5 |
+| GPU RTX 3050 – code cũ (FP32) | 83.0 | 12.0 |
+| GPU – code mới (FP16) | 57.9 | 17.3 |
+| GPU – code mới, kiểm tra lại mỗi 5 khung | 35.6 | 28.1 |
+| GPU – code mới, imgsz 640 | 41.0 | 24.4 |
 
-![Web test](docs/anh/web_ket_qua.png)
+Tối ưu đã làm: chạy GPU + FP16; vẽ nhãn bằng OpenCV với ảnh chữ dựng sẵn; ghép khung 9:16 và ghi file ở luồng riêng;
+tuỳ chọn `recheck_every` (người đã theo dõi ≥ 8 khung chỉ phóng to kiểm tra lại mỗi N khung).
+Đã thử xác nhận chéo trên ô nhỏ thay cho cả khung: nhanh hơn nhưng F1 giảm (0.939 → 0.906), nên mặc định vẫn chạy trên cả khung.
 
-![Video 2 – học sinh không đội mũ (đỏ) và người đội mũ đen nhìn từ sau (xanh)](docs/anh/demo_video2_916.png)
+**Realtime** – `python realtime.py <0 | rtsp://... | file.mp4>`: luồng đọc chỉ giữ khung mới nhất, khung cũ bị bỏ khi xử lý không kịp.
+
+| Nguồn (phát như camera) | khung/giây xử lý | tỉ lệ khung được xử lý | độ trễ trung vị |
+|---|---|---|---|
+| Video 2, 20 khung/giây, kiểm tra lại mỗi 5 khung | 17.7 | 0.778 | 54.9 ms |
+| Video 2, imgsz 640 | 19.1 | 0.79 | 31.3 ms |
+| Camera Đà Nẵng 1080p, 30 khung/giây | 14.0 | 0.445 | 69.7 ms |
+| Camera Đà Nẵng + mô hình tự huấn luyện | 12.2 | 0.387 | 80.8 ms |
+
+## Huấn luyện từ camera trực tiếp (thư mục `train/`)
+
+Nguồn: luồng YouTube trực tiếp “Camera PTZ … Đà Nẵng” (`G_G8A6JU_LI`). Luồng cho tua lại 4 giờ, nên lấy được cảnh ban ngày.
+
+1. `fetch_dvr.py`: mỗi 90 giây tải 1 đoạn 5 giây (1080p) trong khoảng 13:45–17:00 → 258 khung.
+2. `pseudo_label.py`: pipeline hiện tại gán nhãn sơ bộ “đầu có mũ / đầu không mũ”, chỉ giữ ca chắc chắn, tô xám người chưa chắc.
+3. Rà tay (`review_sheets.py`, `corrections.json`): toàn bộ 265 nhãn “không mũ” (chỉ 66% đúng sẵn) + mẫu 120 nhãn “có mũ” (93% đúng)
+   → đổi lớp 38 nhãn, bỏ 61 nhãn. Còn 1448 đầu có mũ, 177 đầu không mũ.
+4. `train.py`: YOLOv8s (COCO) 60 epoch, 960 px, RTX 3050 → `models/head-helmet.pt` (val mAP50 0,862).
+
+Đánh giá (`eval/eval_head.py`, `eval_cam/eval_head_cam.py`); mô hình tự huấn luyện chỉ đè kết luận khi độ tin cậy ≥ 0,7:
+
+| Bộ test | Trước khi train | Sau khi train (vote 0,7) |
+|---|---|---|
+| Camera Đà Nẵng, 121 người, thời điểm không dùng để train | đúng 108/121, F1 0.735 | đúng 115/121, F1 0.857 |
+| Video 1 + 2, 61 người (kiểu camera khác) | đúng 58/61, F1 0.939 | đúng 57/61, F1 0.913 |
+
+→ Bật mô hình tự huấn luyện cho camera đặt trên cao (`--head` / ô “Dùng mô hình tự huấn luyện” trên web); để tắt với video quay ngang từ phía sau.
+Ngưỡng 0,7 được chọn sau khi xem bộ test camera nên con số có phần lạc quan (ngưỡng 0,5: F1 0.811).
