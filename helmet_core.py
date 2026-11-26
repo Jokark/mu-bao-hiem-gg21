@@ -1,0 +1,536 @@
+"""
+Lõi phát hiện "có đội nón bảo hiểm hay không" trên ảnh / video.
+
+Cách làm:
+  1. YOLO-World (open-vocabulary) phát hiện 3 lớp: person, motorcycle helmet, motorcycle.
+  2. ByteTrack gán ID cho từng người qua các khung hình.
+  3. Mỗi người: tìm nón nằm ở vùng đầu (phần trên của khung người).
+  4. Làm mượt nhãn theo thời gian (EMA) để nhãn không nhấp nháy.
+  5. Vẽ khung xanh "Nón bảo hiểm #id" / đỏ "Không bảo hiểm #id".
+  6. Xuất video thường hoặc dạng 9:16 (tiêu đề + video đã vẽ + video gốc) như video mẫu.
+"""
+from __future__ import annotations
+
+import math
+import os
+import random
+import shutil
+import subprocess
+import tempfile
+import threading
+from dataclasses import dataclass, field, asdict
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(ROOT, "models", "helmet-world.pt")
+BASE_MODEL_PATH = os.path.join(ROOT, "models", "yolov8s-worldv2.pt")
+CLASSES = ["person", "motorcycle helmet", "motorcycle"]
+C_PERSON, C_HELMET, C_MOTO = 0, 1, 2
+
+GREEN = (40, 220, 90)
+RED = (235, 50, 50)
+NEON = (60, 255, 120)
+
+
+# --------------------------------------------------------------------------- fonts
+def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
+    cands = ["segoeuib.ttf", "arialbd.ttf"] if bold else ["segoeui.ttf", "arial.ttf"]
+    for name in cands:
+        for d in (r"C:\Windows\Fonts", "/usr/share/fonts/truetype/dejavu", "/Library/Fonts"):
+            p = os.path.join(d, name)
+            if os.path.exists(p):
+                return ImageFont.truetype(p, size)
+    try:
+        return ImageFont.truetype("DejaVuSans-Bold.ttf", size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+# --------------------------------------------------------------------------- settings
+@dataclass
+class Settings:
+    conf_person: float = 0.25      # ngưỡng tin cậy người
+    conf_helmet: float = 0.20      # ngưỡng tin cậy nón
+    imgsz: int = 960               # kích thước suy luận (to hơn = bắt vật nhỏ tốt hơn, chậm hơn)
+    min_person_h: int = 32         # bỏ qua người quá nhỏ (pixel, theo khung gốc)
+    riders_only: bool = False      # chỉ xét người đang ngồi trên xe máy
+    judge_ratio: float = 0.16      # kết luận "không nón" chỉ khi người cao >= 16% khung hình (nhỏ hơn = chưa xác định)
+    zoom_check: bool = True        # phóng to vùng đầu kiểm tra lại người chưa thấy nón
+    min_frames: int = 5            # số khung tối thiểu để tính 1 người vào thống kê
+    layout: str = "tiktok"         # "tiktok" (9:16 giống video mẫu) | "plain" (chỉ video đã vẽ)
+    title: str = "ỨNG DỤNG PHÁT HIỆN\nCÓ ĐỘI MŨ BẢO HIỂM ?"
+    subtitle: str = "Mũ Bảo Hiểm AI"
+    stride: int = 1                # suy luận mỗi N khung (N>1 nhanh hơn)
+    max_seconds: float = 0         # 0 = xử lý hết video
+    keep_audio: bool = True
+
+
+@dataclass
+class Track:
+    tid: int
+    frames: int = 0
+    helmet_frames: int = 0
+    first_t: float = 0.0
+    last_t: float = 0.0
+    recent: list = field(default_factory=list)  # 10 quan sát gần nhất (1 = thấy nón)
+
+    def add(self, helmet: bool, t: float):
+        self.frames += 1
+        self.helmet_frames += int(helmet)
+        self.last_t = t
+        self.recent.append(int(helmet))
+        del self.recent[:-10]
+
+    @property
+    def has_helmet(self) -> bool:
+        """Nhãn hiển thị: theo ~10 khung gần nhất (nón hay bị lỡ vài khung nên ngưỡng 40%)."""
+        return sum(self.recent) / max(1, len(self.recent)) >= 0.4
+
+    @property
+    def final_helmet(self) -> bool:
+        """Kết luận cho thống kê: theo toàn bộ thời gian xuất hiện."""
+        return (self.helmet_frames + 0.5) / (self.frames + 1) >= 0.35
+
+
+@dataclass
+class Det:
+    box: tuple  # x1,y1,x2,y2 (toạ độ ảnh gốc)
+    head: tuple
+    tid: int | None
+    helmet: bool
+    conf: float
+
+
+# --------------------------------------------------------------------------- model
+_model = None
+_model_lock = threading.Lock()
+
+
+def _new_model():
+    from ultralytics import YOLOWorld
+    if not os.path.exists(MODEL_PATH):  # lần đầu: tạo model cố định class (cần CLIP)
+        m = YOLOWorld(BASE_MODEL_PATH)
+        m.set_classes(CLASSES)
+        m.save(MODEL_PATH)
+    return YOLOWorld(MODEL_PATH)
+
+
+def load_model():
+    """Model dùng chung cho ảnh (predict, không tracking)."""
+    global _model
+    with _model_lock:
+        if _model is None:
+            _model = _new_model()
+        return _model
+
+
+# --------------------------------------------------------------------------- matching
+def _head_estimate(b):
+    x1, y1, x2, y2 = b
+    w, h = x2 - x1, y2 - y1
+    s = max(6.0, min(w * 0.5, h * 0.22))
+    cx = (x1 + x2) / 2
+    return (cx - s / 2, y1, cx + s / 2, y1 + s)
+
+
+def _inter(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    return ix * iy
+
+
+def match(persons, helmets, motos, st: Settings, frame_w: int = 0):
+    """persons: list[(box, conf, tid)], helmets/motos: list[(box, conf)]
+    -> list[Det] cho người + list helmet không gán được.
+    Ghép toàn cục: cặp (người, nón) nào có nón gần tâm đầu nhất (tính theo bề rộng người)
+    được ghép trước -> người đứng trước không "cướp" nón của người ngay phía sau."""
+    keep = []
+    for box, conf, tid in persons:
+        x1, y1, x2, y2 = box
+        w, h = x2 - x1, y2 - y1
+        if h < st.min_person_h:
+            continue
+        # người bị cắt ở mép khung (chỉ thấy một mẩu) -> bỏ qua
+        if frame_w and (x1 <= 2 or x2 >= frame_w - 2) and w < 0.35 * h:
+            continue
+        if st.riders_only:
+            parea = max(1.0, w * h)
+            if not any(_inter(box, m[0]) / parea > 0.12 for m in motos):
+                continue
+        keep.append((box, conf, tid))
+
+    pairs = []
+    for i, (box, _, _) in enumerate(keep):
+        x1, y1, x2, y2 = box
+        w, h = x2 - x1, y2 - y1
+        head = _head_estimate(box)
+        hcx, hcy = (head[0] + head[2]) / 2, (head[1] + head[3]) / 2
+        for j, (hb, _) in enumerate(helmets):
+            cx, cy = (hb[0] + hb[2]) / 2, (hb[1] + hb[3]) / 2
+            hw = hb[2] - hb[0]
+            # nón phải nằm đúng chỗ đầu: phía trên khung người, trong bề ngang, cỡ hợp lý
+            if not (x1 <= cx <= x2):
+                continue
+            if not (y1 - 0.15 * h <= cy <= y1 + 0.28 * h):
+                continue
+            if hw > w * 1.0 or hw < w * 0.2:
+                continue
+            cost = math.hypot(cx - hcx, cy - hcy) / max(w, 1.0)
+            if cost <= 0.6:
+                pairs.append((cost, i, j))
+    pairs.sort()
+    p_used, h_used, got = set(), set(), {}
+    for cost, i, j in pairs:
+        if i in p_used or j in h_used:
+            continue
+        p_used.add(i); h_used.add(j); got[i] = j
+
+    out = []
+    for i, (box, conf, tid) in enumerate(keep):
+        if i in got:
+            out.append(Det(box, helmets[got[i]][0], tid, True, conf))
+        else:
+            out.append(Det(box, _head_estimate(box), tid, False, conf))
+    loose = [h for j, h in enumerate(helmets) if j not in h_used and h[1] >= 0.4]
+    return out, loose
+
+
+def drop_uncertain(dets, frame_h, st: Settings):
+    """Người quá nhỏ mà chưa thấy nón -> chưa đủ điểm ảnh để kết luận, bỏ qua."""
+    lim = st.judge_ratio * frame_h
+    return [d for d in dets if d.helmet or (d.box[3] - d.box[1]) >= lim]
+
+
+def zoom_verify(frame, dets, st: Settings):
+    """Người chưa thấy nón: cắt vùng đầu, phóng to rồi tìm nón lần nữa (bắt nón ở xa/nhỏ)."""
+    H, W = frame.shape[:2]
+    # chỉ người nhỏ/xa mới cần phóng to; người to thì lượt chính đã đủ rõ
+    todo = [d for d in dets if not d.helmet and (d.box[3] - d.box[1]) < 0.4 * H]
+    if not todo or not st.zoom_check:
+        return
+    crops, offs = [], []
+    for d in todo:
+        x1, y1, x2, y2 = d.box
+        w, h = x2 - x1, y2 - y1
+        cx1, cy1 = int(max(0, x1 - 0.2 * w)), int(max(0, y1 - 0.15 * h))
+        cx2, cy2 = int(min(W, x2 + 0.2 * w)), int(min(H, y1 + 0.55 * h))
+        if cx2 - cx1 < 4 or cy2 - cy1 < 4:
+            crops.append(None); offs.append(None); continue
+        crops.append(frame[cy1:cy2, cx1:cx2]); offs.append((cx1, cy1, cx2 - cx1, cy2 - cy1))
+    valid = [c for c in crops if c is not None]
+    if not valid:
+        return
+    model = load_model()
+    with _model_lock:
+        results = model.predict(valid, conf=max(0.35, st.conf_helmet), imgsz=320,
+                                classes=[C_HELMET], verbose=False)
+    it = iter(results)
+    for d, c, off in zip(todo, crops, offs):
+        if c is None:
+            continue
+        r = next(it)
+        if r.boxes is None or len(r.boxes) == 0:
+            continue
+        ox, oy, cw, ch = off
+        best = None
+        for bx, sc in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()):
+            hx = (bx[0] + bx[2]) / 2 / cw
+            hy = (bx[1] + bx[3]) / 2 / ch
+            if 0.15 <= hx <= 0.85 and hy <= 0.75 and (best is None or sc > best[1]):
+                best = (bx, sc)
+        if best is not None:
+            bx = best[0]
+            d.helmet = True
+            d.head = (ox + bx[0], oy + bx[1], ox + bx[2], oy + bx[3])
+
+
+# --------------------------------------------------------------------------- drawing
+def draw_annotations(frame_bgr, dets, loose, tracks, scale=1.0):
+    """Vẽ khung + nhãn tiếng Việt. frame đã được resize theo `scale`."""
+    H, W = frame_bgr.shape[:2]
+    img = Image.fromarray(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)).convert("RGBA")
+    over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(over)
+    fs = max(11, int(W / 62))
+    font = _font(fs)
+    lw = max(1, int(W / 500))
+
+    def label(box, text, col):
+        x1, y1, x2, y2 = [v * scale for v in box]
+        d.rectangle([x1, y1, x2, y2], fill=col + (70,), outline=col + (255,), width=lw + 1)
+        tw = d.textlength(text, font=font)
+        ty = y1 - fs - 6
+        if ty < 0:
+            ty = y2 + 2
+        tx = min(max(0, x1), W - tw - 8)
+        d.rectangle([tx, ty, tx + tw + 8, ty + fs + 5], fill=col + (235,))
+        d.text((tx + 4, ty + 1), text, font=font, fill=(255, 255, 255, 255))
+
+    for det in dets:
+        tr = tracks.get(det.tid) if det.tid is not None else None
+        ok = tr.has_helmet if tr else det.helmet
+        sid = f" #{det.tid}" if det.tid is not None else ""
+        if ok:
+            label(det.head, f"Mũ bảo hiểm{sid}", GREEN)
+        else:
+            label(det.head, f"Không bảo hiểm{sid}", RED)
+    for hb, _ in loose:
+        label(hb, "Mũ bảo hiểm", GREEN)
+
+    img = Image.alpha_composite(img, over).convert("RGB")
+    return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+
+
+class TikTokCanvas:
+    """Khung 9:16: tiêu đề neon + video đã vẽ (trên) + video gốc (dưới) + thống kê."""
+
+    W, H = 1080, 1920
+    HEADER = 470
+    FOOTER = 190
+    GAP = 18
+
+    def __init__(self, src_w, src_h, title, subtitle):
+        avail = self.H - self.HEADER - self.FOOTER - self.GAP
+        self.scale = min(self.W / src_w, (avail / 2) / src_h)
+        self.pw, self.ph = int(src_w * self.scale) // 2 * 2, int(src_h * self.scale) // 2 * 2
+        self.px = (self.W - self.pw) // 2
+        self.top_y = self.HEADER
+        self.bot_y = self.HEADER + self.ph + self.GAP
+        self.base = self._make_base(title, subtitle)
+        self.font_stat = _font(46)
+        self.font_small = _font(28, bold=False)
+
+    def _make_base(self, title, subtitle):
+        rnd = random.Random(7)
+        img = Image.new("RGB", (self.W, self.H), (4, 8, 10))
+        # nền header: gradient xanh đậm
+        grad = np.zeros((self.HEADER, self.W, 3), np.uint8)
+        for y in range(self.HEADER):
+            t = y / self.HEADER
+            grad[y, :] = (int(4 + 10 * t), int(20 + 60 * t), int(18 + 30 * t))
+        img.paste(Image.fromarray(grad), (0, 0))
+        # mạng lưới điểm nối
+        net = Image.new("RGBA", (self.W, self.HEADER), (0, 0, 0, 0))
+        nd = ImageDraw.Draw(net)
+        pts = [(rnd.randint(0, self.W), rnd.randint(0, self.HEADER - 60)) for _ in range(38)]
+        for i, p in enumerate(pts):
+            for q in pts[i + 1:]:
+                if math.dist(p, q) < 260:
+                    nd.line([p, q], fill=(60, 255, 150, 70), width=2)
+        for p in pts:
+            r = rnd.choice([3, 4, 6])
+            nd.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=(120, 255, 180, 200))
+        img.paste(net, (0, 0), net)
+        # tiêu đề neon có glow
+        lines = title.split("\n")
+        tf = _font(78)
+        txt = Image.new("RGBA", (self.W, self.HEADER), (0, 0, 0, 0))
+        td = ImageDraw.Draw(txt)
+        y = self.HEADER - 90 - len(lines) * 96
+        for ln in lines:
+            w = td.textlength(ln, font=tf)
+            td.text(((self.W - w) / 2, y), ln, font=tf, fill=NEON + (255,))
+            y += 96
+        sf = _font(34, bold=False)
+        w = td.textlength(subtitle, font=sf)
+        td.text(((self.W - w) / 2, y + 8), subtitle, font=sf, fill=(170, 255, 200, 255))
+        glow = txt.filter(ImageFilter.GaussianBlur(14))
+        img.paste(glow, (0, 0), glow)
+        img.paste(glow, (0, 0), glow)
+        white_core = Image.new("RGBA", txt.size, (0, 0, 0, 0))
+        wc = np.array(txt)
+        wc[..., :3] = np.clip(wc[..., :3].astype(int) + 90, 0, 255)
+        white_core = Image.fromarray(wc)
+        img.paste(white_core, (0, 0), white_core)
+        return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+
+    def compose(self, annotated, original, n_ok, n_bad):
+        c = self.base.copy()
+        c[self.top_y:self.top_y + self.ph, self.px:self.px + self.pw] = annotated
+        c[self.bot_y:self.bot_y + self.ph, self.px:self.px + self.pw] = original
+        # footer thống kê
+        img = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))
+        d = ImageDraw.Draw(img)
+        fy = self.H - self.FOOTER + 40
+        t1, t2 = f"● Có mũ: {n_ok}", f"● Không mũ: {n_bad}"
+        w1 = d.textlength(t1, font=self.font_stat)
+        w2 = d.textlength(t2, font=self.font_stat)
+        x = (self.W - (w1 + 60 + w2)) / 2
+        d.text((x, fy), t1, font=self.font_stat, fill=GREEN)
+        d.text((x + w1 + 60, fy), t2, font=self.font_stat, fill=RED)
+        return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+
+
+# --------------------------------------------------------------------------- detection
+def _split(res, st: Settings):
+    persons, helmets, motos = [], [], []
+    b = res.boxes
+    if b is None or len(b) == 0:
+        return persons, helmets, motos
+    xyxy = b.xyxy.cpu().numpy()
+    cls = b.cls.cpu().numpy().astype(int)
+    conf = b.conf.cpu().numpy()
+    ids = b.id.cpu().numpy().astype(int) if b.id is not None else [None] * len(cls)
+    for bx, c, s, i in zip(xyxy, cls, conf, ids):
+        bx = tuple(float(v) for v in bx)
+        if c == C_PERSON and s >= st.conf_person:
+            persons.append((bx, float(s), None if i is None else int(i)))
+        elif c == C_HELMET and s >= st.conf_helmet:
+            helmets.append((bx, float(s)))
+        elif c == C_MOTO and s >= 0.2:
+            motos.append((bx, float(s)))
+    return persons, helmets, motos
+
+
+def detect_image(img_bgr, st: Settings | None = None):
+    st = st or Settings()
+    model = load_model()
+    with _model_lock:
+        res = model.predict(img_bgr, conf=0.1, imgsz=st.imgsz, verbose=False)[0]
+    persons, helmets, motos = _split(res, st)
+    dets, loose = match(persons, helmets, motos, st, img_bgr.shape[1])
+    zoom_verify(img_bgr, dets, st)
+    dets = drop_uncertain(dets, img_bgr.shape[0], st)
+    scale = max(1.0, 960 / img_bgr.shape[1])
+    big = cv2.resize(img_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC) if scale > 1 else img_bgr
+    out = draw_annotations(big, dets, loose, {}, scale)
+    n_ok = sum(d.helmet for d in dets) + len(loose)
+    n_bad = sum(not d.helmet for d in dets)
+    return out, {"co_non": n_ok, "khong_non": n_bad, "tong": n_ok + n_bad,
+                 "chi_tiet": [{"box": [round(v) for v in d.box], "co_non": d.helmet,
+                               "conf": round(d.conf, 2)} for d in dets]}
+
+
+def _ffmpeg():
+    return shutil.which("ffmpeg")
+
+
+def process_video(src, dst, st: Settings | None = None, progress=None, cancel=None):
+    """Xử lý video. progress(phan_tram: float, thong_diep: str). Trả về dict thống kê."""
+    st = st or Settings()
+    model = _new_model()  # model riêng mỗi video -> tracker/ID bắt đầu lại từ đầu
+    cap = cv2.VideoCapture(src)
+    if not cap.isOpened():
+        raise RuntimeError(f"Không mở được video: {src}")
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
+    W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if st.max_seconds and st.max_seconds > 0:
+        total = min(total, int(st.max_seconds * fps)) if total else int(st.max_seconds * fps)
+
+    # khung vẽ: phóng to video nhỏ cho chữ nét
+    canvas = None
+    if st.layout == "tiktok":
+        canvas = TikTokCanvas(W, H, st.title, st.subtitle)
+        vis_size = (canvas.pw, canvas.ph)
+        out_size = (canvas.W, canvas.H)
+    else:
+        k = max(1.0, 1080 / W)
+        vis_size = out_size = (int(W * k) // 2 * 2, int(H * k) // 2 * 2)
+    ann_scale = vis_size[0] / W
+
+    tmpdir = tempfile.mkdtemp(prefix="helmet_")
+    raw_path = os.path.join(tmpdir, "raw.avi")
+    writer = cv2.VideoWriter(raw_path, cv2.VideoWriter_fourcc(*"MJPG"), fps, out_size)
+
+    tracks: dict[int, Track] = {}
+    timeline = []  # mỗi giây: số người có/không nón đang thấy
+    last = ([], [])
+    idx = 0
+    sec_bucket = {"ok": set(), "bad": set()}
+    try:
+        while True:
+            if cancel and cancel():
+                raise RuntimeError("Đã huỷ")
+            ok, frame = cap.read()
+            if not ok or (total and idx >= total):
+                break
+            t = idx / fps
+            if idx % max(1, st.stride) == 0:
+                res = model.track(frame, persist=True, conf=0.1, imgsz=st.imgsz,
+                                  tracker="bytetrack.yaml", verbose=False)[0]
+                persons, helmets, motos = _split(res, st)
+                dets, loose = match(persons, helmets, motos, st, W)
+                zoom_verify(frame, dets, st)
+                dets = drop_uncertain(dets, H, st)
+                for d in dets:
+                    if d.tid is None:
+                        continue
+                    tr = tracks.get(d.tid)
+                    if tr is None:
+                        tr = tracks[d.tid] = Track(d.tid, first_t=t)
+                    tr.add(d.helmet, t)
+                last = (dets, loose)
+            dets, loose = last
+            for d in dets:
+                tr = tracks.get(d.tid)
+                if tr and tr.frames >= st.min_frames:
+                    sec_bucket["ok" if tr.has_helmet else "bad"].add(d.tid)
+
+            src_vis = frame if vis_size == (W, H) else cv2.resize(
+                frame, vis_size, interpolation=cv2.INTER_CUBIC if ann_scale > 1 else cv2.INTER_AREA)
+            ann = draw_annotations(src_vis, dets, loose, tracks, ann_scale)
+            if canvas:
+                conf_tr = [tr for tr in tracks.values() if tr.frames >= st.min_frames]
+                n_ok = sum(tr.final_helmet for tr in conf_tr)
+                out = canvas.compose(ann, src_vis, n_ok, len(conf_tr) - n_ok)
+            else:
+                out = ann
+            writer.write(out)
+
+            if (idx + 1) % int(round(fps)) == 0:
+                timeline.append({"t": round(t, 1), "co_non": len(sec_bucket["ok"]),
+                                 "khong_non": len(sec_bucket["bad"])})
+                sec_bucket = {"ok": set(), "bad": set()}
+            idx += 1
+            if progress and idx % 5 == 0:
+                progress(min(95.0, 95.0 * idx / max(1, total)), f"Khung {idx}/{total}")
+    finally:
+        cap.release()
+        writer.release()
+
+    if progress:
+        progress(96.0, "Đang mã hoá H.264…")
+    ff = _ffmpeg()
+    if ff:
+        cmd = [ff, "-y", "-v", "error", "-i", raw_path]
+        if st.keep_audio:
+            cmd += ["-i", src, "-map", "0:v:0", "-map", "1:a:0?", "-c:a", "aac", "-b:a", "128k", "-shortest"]
+        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-movflags", "+faststart", dst]
+        subprocess.run(cmd, check=True)
+    else:  # không có ffmpeg: xuất mp4v (một số trình duyệt không phát được)
+        cap2 = cv2.VideoCapture(raw_path)
+        w2 = cv2.VideoWriter(dst, cv2.VideoWriter_fourcc(*"mp4v"), fps, out_size)
+        while True:
+            ok, f = cap2.read()
+            if not ok:
+                break
+            w2.write(f)
+        cap2.release()
+        w2.release()
+    shutil.rmtree(tmpdir, ignore_errors=True)
+
+    people = [tr for tr in tracks.values() if tr.frames >= st.min_frames]
+    n_ok = sum(tr.final_helmet for tr in people)
+    stats = {
+        "tong_nguoi": len(people),
+        "co_non": n_ok,
+        "khong_non": len(people) - n_ok,
+        "ti_le_co_non": round(100 * n_ok / len(people), 1) if people else 0,
+        "so_khung": idx,
+        "fps": round(fps, 2),
+        "thoi_luong": round(idx / fps, 2),
+        "timeline": timeline,
+        "nguoi": sorted(({"id": tr.tid, "co_non": tr.final_helmet, "so_khung": tr.frames,
+                          "tu": round(tr.first_t, 1), "den": round(tr.last_t, 1)} for tr in people),
+                        key=lambda x: x["tu"]),
+        "cai_dat": asdict(st),
+    }
+    if progress:
+        progress(100.0, "Xong")
+    return stats

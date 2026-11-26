@@ -1,0 +1,19 @@
+{
+ "ms_640": 57.1,
+ "ms_960": 106.4,
+ "ms_1280": 181.3,
+ "baseline": {
+  "tong_nguoi": 13,
+  "co_non": 7,
+  "khong_non": 6,
+  "so_khung": 235,
+  "giay": 37.0
+ },
+ "day_du": {
+  "tong_nguoi": 8,
+  "co_non": 7,
+  "khong_non": 1,
+  "so_khung": 235,
+  "giay": 96.7
+ }
+}

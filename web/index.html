@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mũ Bảo Hiểm – Web test</title>
+<style>
+  :root {
+    --bg: #0d1110; --panel: #161b19; --panel2: #1c2220; --line: #2a322f;
+    --ink: #e8efec; --ink2: #a9b5b0; --muted: #6f7c77;
+    --accent: #3ef08a;
+    --ok: #13a07a; --bad: #f25c54;      /* cặp màu đã kiểm tra mù màu trên nền tối */
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line);
+           background: linear-gradient(90deg, #0c1a14, #0d1110 60%); }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .5px; }
+  header h1 b { color: var(--accent); text-shadow: 0 0 12px rgba(62,240,138,.5); }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .wrap { display: grid; grid-template-columns: 360px 1fr; gap: 18px; padding: 18px 22px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .card + .card { margin-top: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--ink2); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { flex: 1; }
+  button, .btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+                 padding: 8px 12px; cursor: pointer; font: inherit; }
+  button:hover { border-color: #3c4a45; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #062312; border: none; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .samples { display: flex; flex-direction: column; gap: 6px; max-height: 270px; overflow: auto; }
+  .sample { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px;
+            border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: var(--panel2); }
+  .sample:hover { border-color: #3c4a45; }
+  .sample.on { border-color: var(--accent); }
+  .sample .n { font-weight: 600; word-break: break-all; }
+  .sample .m { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .tag { font-size: 11px; color: var(--ink2); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; margin-left: 6px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 26px 12px; text-align: center; color: var(--ink2); cursor: pointer; }
+  .drop.hover { border-color: var(--accent); color: var(--accent); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
+  .row label { color: var(--ink2); }
+  .row output { color: var(--ink); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 150px; accent-color: var(--accent); }
+  select, input[type=number], textarea { background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+                                          border-radius: 8px; padding: 6px 8px; font: inherit; }
+  textarea { width: 100%; resize: vertical; min-height: 52px; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .actions button { flex: 1; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .players { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .player { background: #000; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+            min-height: 260px; max-height: 72vh; position: relative; }
+  .player video, .player img { max-width: 100%; max-height: 72vh; display: block; }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  .ptitle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .ptitle b { font-size: 13px; color: var(--ink2); text-transform: uppercase; letter-spacing: .8px; }
+  .ptitle a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .progress { width: 80%; }
+  .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .progress .t { display: flex; justify-content: space-between; color: var(--ink2); margin-top: 6px; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 14px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .tile .k { color: var(--ink2); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .tile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .chart-card { margin-top: 14px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .legend { display: flex; gap: 14px; color: var(--ink2); font-size: 12px; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  #chart { width: 100%; height: 220px; position: relative; }
+  #chart svg { width: 100%; height: 100%; display: block; }
+  .tip { position: absolute; pointer-events: none; background: #0b0f0e; border: 1px solid var(--line); border-radius: 8px;
+         padding: 7px 10px; font-size: 12px; color: var(--ink); white-space: nowrap; display: none; z-index: 5;
+         box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .tip .r { display: flex; align-items: center; gap: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th { color: var(--ink2); font-weight: 600; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--panel2); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .scroll { max-height: 300px; overflow: auto; }
+  .jobs .j { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .jobs .j:last-child { border: none; }
+  .jobs .s { color: var(--muted); white-space: nowrap; }
+  .err { color: var(--bad); }
+  .hidden { display: none !important; }
+  @media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; } .players, .grid2 { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🪖 <b>Mũ</b> Bảo Hiểm</h1>
+  <span class="sub">Web test – phát hiện người có / không đội mũ bảo hiểm (YOLO-World + ByteTrack)</span>
+</header>
+
+<div class="wrap">
+  <!-- ======================= Cột trái ======================= -->
+  <aside>
+    <div class="card">
+      <h3>1 · Nguồn</h3>
+      <div class="tabs">
+        <button id="tabSample" class="on">Video mẫu</button>
+        <button id="tabUpload">Tải lên</button>
+      </div>
+      <div id="paneSample" class="samples"></div>
+      <div id="paneUpload" class="hidden">
+        <div id="drop" class="drop">Kéo thả <b>video</b> hoặc <b>ảnh</b> vào đây<br><small>hoặc bấm để chọn file</small></div>
+        <input id="file" type="file" accept="video/*,image/*" class="hidden">
+        <div id="fileInfo" class="hint"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2 · Cài đặt</h3>
+      <div class="row"><label>Kiểu xuất</label>
+        <select id="layout">
+          <option value="tiktok">9:16 như video mẫu</option>
+          <option value="plain">Chỉ video đã vẽ khung</option>
+        </select></div>
+      <div class="row"><label>Độ phân giải suy luận</label>
+        <select id="imgsz">
+          <option value="640">640 · nhanh</option>
+          <option value="960" selected>960 · chuẩn</option>
+          <option value="1280">1280 · bắt người xa</option>
+        </select></div>
+      <div class="row"><label>Ngưỡng người</label><input id="conf_person" type="range" min="0.1" max="0.8" step="0.05" value="0.25"><output></output></div>
+      <div class="row"><label>Ngưỡng mũ</label><input id="conf_helmet" type="range" min="0.1" max="0.8" step="0.05" value="0.2"><output></output></div>
+      <div class="row" title="Người thấp hơn tỉ lệ này so với chiều cao khung mà chưa thấy mũ sẽ bị bỏ qua (chưa đủ rõ để kết luận)">
+        <label>Cỡ tối thiểu để kết luận "không mũ"</label><input id="judge_ratio" type="range" min="0.05" max="0.4" step="0.01" value="0.16"><output></output></div>
+      <div class="row"><label>Suy luận mỗi N khung</label>
+        <select id="stride"><option>1</option><option>2</option><option>3</option></select></div>
+      <div class="row"><label>Giới hạn (giây, 0 = hết)</label><input id="max_seconds" type="number" min="0" step="1" value="0" style="width:80px"></div>
+      <div class="row"><label><input id="zoom_check" type="checkbox" checked> Phóng to vùng đầu kiểm tra lại</label></div>
+      <div class="row"><label><input id="riders_only" type="checkbox"> Chỉ xét người ngồi trên xe máy</label></div>
+      <div id="titleBox"><label class="hint">Tiêu đề (bản 9:16)</label>
+        <textarea id="title">ỨNG DỤNG PHÁT HIỆN
+CÓ ĐỘI MŨ BẢO HIỂM ?</textarea></div>
+      <div class="actions">
+        <button id="btnFrame" title="Chạy trên khung hình đang dừng của video đầu vào">⚡ Thử khung hiện tại</button>
+        <button id="btnRun" class="primary">▶ Chạy cả video</button>
+      </div>
+      <div class="hint">CPU: ~0,3 giây/khung (video 7 giây ≈ 1 phút). Có thể chạy “Thử khung hiện tại” để xem nhanh.</div>
+    </div>
+
+    <div class="card">
+      <h3>Lịch sử</h3>
+      <div id="jobs" class="jobs"><div class="hint">Chưa có lượt chạy nào.</div></div>
+    </div>
+  </aside>
+
+  <!-- ======================= Cột phải ======================= -->
+  <main>
+    <div class="players">
+      <div>
+        <div class="ptitle"><b>Đầu vào</b><span id="inName" class="hint"></span></div>
+        <div class="player" id="inBox"><div class="empty">Chọn video mẫu hoặc tải file lên</div></div>
+      </div>
+      <div>
+        <div class="ptitle"><b>Kết quả</b><a id="dl" class="hidden" download>⬇ Tải xuống</a></div>
+        <div class="player" id="outBox"><div class="empty">Kết quả sẽ hiện ở đây</div></div>
+      </div>
+    </div>
+
+    <div class="tiles" id="tiles">
+      <div class="tile"><div class="k">Tổng người</div><div class="v" id="tTotal">–</div></div>
+      <div class="tile"><div class="k"><i class="sw" style="background:var(--ok)"></i>Có mũ</div><div class="v" id="tOk">–</div></div>
+      <div class="tile"><div class="k"><i class="sw" style="background:var(--bad)"></i>Không mũ</div><div class="v" id="tBad">–</div></div>
+      <div class="tile"><div class="k">Tỉ lệ có mũ</div><div class="v" id="tRate">–</div></div>
+      <div class="tile"><div class="k">Thời gian xử lý</div><div class="v" id="tTime">–</div></div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="chart-head">
+        <h3 style="margin:0">Số người theo từng giây</h3>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--ok)"></i>Có mũ</span>
+          <span><i class="sw" style="background:var(--bad)"></i>Không mũ</span>
+          <button id="btnTable" style="padding:3px 10px;font-size:12px">Xem dạng bảng</button>
+        </div>
+      </div>
+      <div id="chart"><div class="empty">Chạy cả video để xem biểu đồ</div></div>
+      <div id="chartTable" class="hidden scroll"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Danh sách người (bấm để tua tới)</h3>
+        <div class="scroll"><table><thead><tr><th>ID</th><th>Kết luận</th><th>Xuất hiện</th><th>Số khung</th></tr></thead>
+          <tbody id="people"><tr><td colspan="4" class="hint">–</td></tr></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>Chi tiết khung đã thử</h3>
+        <div class="scroll"><table><thead><tr><th>#</th><th>Kết luận</th><th>Tin cậy</th><th>Vị trí (x1,y1,x2,y2)</th></tr></thead>
+          <tbody id="frameDets"><tr><td colspan="4" class="hint">–</td></tr></tbody></table></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { sample: null, file: null, fileKind: null, inputUrl: null, job: null, poll: null };
+
+// ---------- sliders hiển thị giá trị
+document.querySelectorAll('input[type=range]').forEach(r => {
+  const o = r.nextElementSibling; const f = () => o.textContent = (+r.value).toFixed(2); r.oninput = f; f();
+});
+$('#layout').onchange = () => $('#titleBox').classList.toggle('hidden', $('#layout').value !== 'tiktok');
+
+// ---------- tabs
+function tab(which) {
+  $('#tabSample').classList.toggle('on', which === 's'); $('#tabUpload').classList.toggle('on', which === 'u');
+  $('#paneSample').classList.toggle('hidden', which !== 's'); $('#paneUpload').classList.toggle('hidden', which !== 'u');
+}
+$('#tabSample').onclick = () => tab('s'); $('#tabUpload').onclick = () => tab('u');
+
+// ---------- video mẫu
+async function loadSamples() {
+  const list = await (await fetch('/api/samples')).json();
+  const box = $('#paneSample'); box.innerHTML = '';
+  list.forEach(s => {
+    const d = document.createElement('div'); d.className = 'sample';
+    d.innerHTML = `<div><div class="n">${s.name}${s.reference ? '<span class="tag">mẫu gốc đã vẽ – để đối chiếu</span>' : ''}</div></div>
+                   <div class="m">${s.duration}s · ${s.size}</div>`;
+    d.onclick = () => {
+      document.querySelectorAll('.sample').forEach(x => x.classList.remove('on')); d.classList.add('on');
+      state.sample = s.name; state.file = null; state.fileKind = 'video'; setInput(s.url, s.name, 'video');
+    };
+    box.appendChild(d);
+  });
+  const first = [...box.children].find((_, i) => list[i].name.startsWith('scene')) || box.firstChild;
+  first && first.click();
+}
+
+function setInput(url, name, kind) {
+  state.inputUrl = url;
+  $('#inName').textContent = name;
+  $('#inBox').innerHTML = kind === 'image' ? `<img src="${url}">` : `<video id="inVid" src="${url}" controls muted playsinline></video>`;
+  $('#btnRun').disabled = kind === 'image';
+  $('#btnFrame').textContent = kind === 'image' ? '⚡ Phân tích ảnh' : '⚡ Thử khung hiện tại';
+}
+
+// ---------- tải lên
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('hover'); };
+drop.ondragleave = () => drop.classList.remove('hover');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('hover'); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
+$('#file').onchange = e => e.target.files[0] && pickFile(e.target.files[0]);
+function pickFile(f) {
+  state.file = f; state.sample = null; state.fileKind = f.type.startsWith('image') ? 'image' : 'video';
+  document.querySelectorAll('.sample').forEach(x => x.classList.remove('on'));
+  $('#fileInfo').textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
+  setInput(URL.createObjectURL(f), f.name, state.fileKind);
+  if (state.fileKind === 'image') runFrame();
+}
+
+function settingsForm() {
+  const fd = new FormData();
+  ['layout', 'imgsz', 'conf_person', 'conf_helmet', 'judge_ratio', 'stride', 'max_seconds', 'title']
+    .forEach(k => fd.append(k, $('#' + k).value));
+  ['zoom_check', 'riders_only'].forEach(k => fd.append(k, $('#' + k).checked ? '1' : '0'));
+  return fd;
+}
+
+// ---------- thử 1 khung / ảnh
+async function runFrame() {
+  const fd = settingsForm();
+  if (state.fileKind === 'image') fd.append('file', state.file);
+  else {
+    const v = $('#inVid'); if (!v) return;
+    v.pause();
+    if (state.file) { // video tải lên: cần gửi lên trước để server đọc khung
+      if (!state.uploadedUrl || state.uploadedFor !== state.file) {
+        alert('Video tải lên: hãy bấm "Chạy cả video" (thử khung hoạt động với video mẫu hoặc ảnh).'); return;
+      }
+      fd.append('src', state.uploadedUrl);
+    } else fd.append('src', `/files/test_videos/${state.sample}`);
+    fd.append('t', v.currentTime.toFixed(3));
+  }
+  $('#btnFrame').disabled = true;
+  $('#outBox').innerHTML = '<div class="empty">Đang phân tích…</div>';
+  try {
+    const r = await fetch('/api/image', { method: 'POST', body: fd }); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    $('#outBox').innerHTML = `<img src="${j.image}">`;
+    $('#dl').href = j.image; $('#dl').download = 'khung_ketqua.jpg'; $('#dl').classList.remove('hidden');
+    const s = j.stats;
+    setTiles(s.tong, s.co_non, s.khong_non, s.tong ? (100 * s.co_non / s.tong).toFixed(0) + '%' : '–', s.ms + ' ms');
+    $('#frameDets').innerHTML = s.chi_tiet.length ? s.chi_tiet.map((d, i) => `<tr><td>${i + 1}</td><td>${verdict(d.co_non)}</td>
+        <td>${d.conf}</td><td>${d.box.join(', ')}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Không thấy người nào</td></tr>';
+  } catch (e) { $('#outBox').innerHTML = `<div class="empty err">Lỗi: ${e.message}</div>`; }
+  $('#btnFrame').disabled = false;
+}
+$('#btnFrame').onclick = runFrame;
+
+const verdict = ok => `<span class="pill"><i class="sw" style="background:var(--${ok ? 'ok' : 'bad'})"></i>${ok ? 'Có mũ' : 'Không mũ'}</span>`;
+function setTiles(total, ok, bad, rate, time) {
+  $('#tTotal').textContent = total; $('#tOk').textContent = ok; $('#tBad').textContent = bad;
+  $('#tRate').textContent = rate; $('#tTime').textContent = time;
+}
+
+// ---------- chạy cả video
+$('#btnRun').onclick = async () => {
+  const fd = settingsForm();
+  if (state.file) fd.append('file', state.file); else if (state.sample) fd.append('sample', state.sample); else return;
+  $('#btnRun').disabled = true;
+  showProgress(0, state.file ? 'Đang tải video lên…' : 'Đang gửi…');
+  try {
+    const r = await fetch('/api/jobs', { method: 'POST', body: fd }); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    if (state.file) { state.uploadedUrl = j.input_url; state.uploadedFor = state.file; }
+    watch(j.id);
+  } catch (e) { $('#outBox').innerHTML = `<div class="empty err">Lỗi: ${e.message}</div>`; $('#btnRun').disabled = false; }
+};
+
+function showProgress(p, msg, jid) {
+  $('#dl').classList.add('hidden');
+  $('#outBox').innerHTML = `<div class="progress"><div class="bar"><i style="width:${p}%"></i></div>
+    <div class="t"><span>${msg}</span><span>${p.toFixed(0)}%</span></div>
+    ${jid ? `<div style="text-align:center;margin-top:12px"><button onclick="cancelJob('${jid}')">Huỷ</button></div>` : ''}</div>`;
+}
+async function cancelJob(id) { await fetch(`/api/jobs/${id}/cancel`, { method: 'POST' }); }
+
+function watch(id) {
+  clearInterval(state.poll); state.job = id;
+  const tick = async () => {
+    const j = await (await fetch('/api/jobs/' + id)).json();
+    refreshJobs();
+    if (state.job !== id) return;
+    if (j.status === 'queued' || j.status === 'running') { showProgress(j.progress, j.message, id); return; }
+    clearInterval(state.poll); $('#btnRun').disabled = false;
+    if (j.status === 'done') showResult(j);
+    else $('#outBox').innerHTML = `<div class="empty err">${j.status === 'cancelled' ? 'Đã huỷ' : 'Lỗi: ' + (j.error || '')}</div>`;
+  };
+  tick(); state.poll = setInterval(tick, 1000);
+}
+
+function showResult(j) {
+  const url = j.output_url + '?v=' + j.finished;
+  $('#outBox').innerHTML = `<video id="outVid" src="${url}" controls playsinline></video>`;
+  $('#dl').href = j.output_url; $('#dl').download = j.output_url.split('/').pop(); $('#dl').classList.remove('hidden');
+  const s = j.stats;
+  setTiles(s.tong_nguoi, s.co_non, s.khong_non, s.ti_le_co_non + '%', ((j.finished - j.started)).toFixed(0) + ' s');
+  drawChart(s.timeline);
+  $('#people').innerHTML = s.nguoi.length ? s.nguoi.map(p => `<tr data-t="${p.tu}"><td>#${p.id}</td><td>${verdict(p.co_non)}</td>
+      <td>${p.tu}s → ${p.den}s</td><td>${p.so_khung}</td></tr>`).join('') : '<tr><td colspan="4" class="hint">Không có ai</td></tr>';
+  document.querySelectorAll('#people tr[data-t]').forEach(tr => tr.onclick = () => {
+    const v = $('#outVid'); if (v) { v.currentTime = +tr.dataset.t; v.play(); }
+  });
+}
+
+// ---------- biểu đồ cột chồng (có nón / không mũ theo giây)
+function drawChart(tl) {
+  const box = $('#chart'); box.innerHTML = '';
+  if (!tl || !tl.length) { box.innerHTML = '<div class="empty">Không có dữ liệu</div>'; return; }
+  const W = box.clientWidth, H = box.clientHeight, m = { l: 34, r: 8, t: 10, b: 24 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = Math.max(1, ...tl.map(d => d.co_non + d.khong_non));
+  const step = Math.max(1, Math.ceil(max / 4)); const top = step * Math.ceil(max / step);
+  const y = v => m.t + ih - (v / top) * ih;
+  const bw = Math.max(4, Math.min(28, iw / tl.length - 6));
+  const x = i => m.l + (i + 0.5) * (iw / tl.length);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let g = '';
+  for (let v = 0; v <= top; v += step) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#2a322f" stroke-width="1"/>
+          <text x="${m.l - 6}" y="${y(v) + 4}" fill="#6f7c77" font-size="11" text-anchor="end">${v}</text>`;
+  }
+  const every = Math.ceil(tl.length / 12);
+  tl.forEach((d, i) => {
+    const okH = (d.co_non / top) * ih, badH = (d.khong_non / top) * ih, gap = d.co_non && d.khong_non ? 2 : 0;
+    const x0 = x(i) - bw / 2;
+    // đoạn dưới (có nón) neo vào trục; đoạn trên (không mũ) bo góc 4px ở đầu
+    if (d.co_non) g += barPath(x0, y(0) - okH, bw, okH, !d.khong_non, 'var(--ok)');
+    if (d.khong_non) g += barPath(x0, y(0) - okH - badH, bw, badH - gap, true, 'var(--bad)');
+    if (i % every === 0) g += `<text x="${x(i)}" y="${H - 6}" fill="#6f7c77" font-size="11" text-anchor="middle">${Math.round(d.t)}s</text>`;
+    g += `<rect class="hit" data-i="${i}" x="${x(i) - iw / tl.length / 2}" y="${m.t}" width="${iw / tl.length}" height="${ih}" fill="transparent"/>`;
+  });
+  svg.innerHTML = g; box.appendChild(svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  svg.querySelectorAll('.hit').forEach(r => {
+    r.onmousemove = e => {
+      const d = tl[+r.dataset.i];
+      tip.innerHTML = `<b>Giây ${Math.round(d.t)}</b><div class="r"><i class="sw" style="background:var(--ok)"></i>Có mũ: ${d.co_non}</div>
+                       <div class="r"><i class="sw" style="background:var(--bad)"></i>Không mũ: ${d.khong_non}</div>`;
+      const b = box.getBoundingClientRect(); tip.style.display = 'block';
+      let lx = e.clientX - b.left + 12; if (lx > b.width - 130) lx -= 150;
+      tip.style.left = lx + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px';
+      r.setAttribute('fill', 'rgba(255,255,255,0.04)');
+    };
+    r.onmouseleave = () => { tip.style.display = 'none'; r.setAttribute('fill', 'transparent'); };
+    r.onclick = () => { const v = $('#outVid'); if (v) { v.currentTime = tl[+r.dataset.i].t - 0.9; v.play(); } };
+  });
+  $('#chartTable').innerHTML = `<table><thead><tr><th>Giây</th><th>Có mũ</th><th>Không mũ</th></tr></thead><tbody>${
+    tl.map(d => `<tr><td>${Math.round(d.t)}</td><td>${d.co_non}</td><td>${d.khong_non}</td></tr>`).join('')}</tbody></table>`;
+}
+function barPath(x, y, w, h, roundTop, fill) {
+  if (h <= 0) return '';
+  const r = Math.min(4, w / 2, h);
+  if (!roundTop) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  return `<path d="M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z" fill="${fill}"/>`;
+}
+$('#btnTable').onclick = () => {
+  const t = $('#chartTable'), c = $('#chart'); const show = t.classList.contains('hidden');
+  t.classList.toggle('hidden', !show); c.classList.toggle('hidden', show);
+  $('#btnTable').textContent = show ? 'Xem biểu đồ' : 'Xem dạng bảng';
+};
+
+// ---------- lịch sử
+async function refreshJobs() {
+  const list = await (await fetch('/api/jobs')).json();
+  if (!list.length) return;
+  const st = { queued: 'chờ', running: 'đang chạy', done: 'xong', error: 'lỗi', cancelled: 'đã huỷ' };
+  $('#jobs').innerHTML = list.map(j => `<div class="j" data-id="${j.id}"><span>${j.input_name}<br>
+     <small class="hint">${j.settings.layout} · ${j.settings.imgsz}px</small></span>
+     <span class="s">${j.status === 'running' ? j.progress.toFixed(0) + '%' : st[j.status]}${j.stats ? ' · ' + j.stats.co_non + '/' + j.stats.tong_nguoi : ''}</span></div>`).join('');
+  document.querySelectorAll('#jobs .j').forEach(d => d.onclick = () => watch(d.dataset.id));
+}
+
+window.addEventListener('resize', () => { /* vẽ lại biểu đồ khi đổi kích thước */
+  if (state.job) fetch('/api/jobs/' + state.job).then(r => r.json()).then(j => j.stats && drawChart(j.stats.timeline));
+});
+loadSamples(); refreshJobs();
+</script>
+</body>
+</html>
