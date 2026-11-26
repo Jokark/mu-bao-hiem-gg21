@@ -1,0 +1,123 @@
+{
+ "tong_nguoi": 8,
+ "co_non": 7,
+ "khong_non": 1,
+ "ti_le_co_non": 87.5,
+ "so_khung": 235,
+ "fps": 30.0,
+ "thoi_luong": 7.83,
+ "timeline": [
+  {
+   "t": 1.0,
+   "co_non": 3,
+   "khong_non": 0
+  },
+  {
+   "t": 2.0,
+   "co_non": 4,
+   "khong_non": 0
+  },
+  {
+   "t": 3.0,
+   "co_non": 3,
+   "khong_non": 1
+  },
+  {
+   "t": 4.0,
+   "co_non": 5,
+   "khong_non": 1
+  },
+  {
+   "t": 5.0,
+   "co_non": 5,
+   "khong_non": 1
+  },
+  {
+   "t": 6.0,
+   "co_non": 4,
+   "khong_non": 1
+  },
+  {
+   "t": 7.0,
+   "co_non": 4,
+   "khong_non": 1
+  }
+ ],
+ "nguoi": [
+  {
+   "id": 3,
+   "co_non": true,
+   "so_khung": 98,
+   "tu": 0.0,
+   "den": 3.2
+  },
+  {
+   "id": 5,
+   "co_non": true,
+   "so_khung": 235,
+   "tu": 0.0,
+   "den": 7.8
+  },
+  {
+   "id": 6,
+   "co_non": true,
+   "so_khung": 231,
+   "tu": 0.0,
+   "den": 7.8
+  },
+  {
+   "id": 31,
+   "co_non": true,
+   "so_khung": 15,
+   "tu": 1.1,
+   "den": 1.6
+  },
+  {
+   "id": 66,
+   "co_non": true,
+   "so_khung": 57,
+   "tu": 2.7,
+   "den": 5.3
+  },
+  {
+   "id": 42,
+   "co_non": true,
+   "so_khung": 64,
+   "tu": 3.1,
+   "den": 5.3
+  },
+  {
+   "id": 180,
+   "co_non": true,
+   "so_khung": 96,
+   "tu": 4.6,
+   "den": 7.8
+  },
+  {
+   "id": 272,
+   "co_non": false,
+   "so_khung": 24,
+   "tu": 6.3,
+   "den": 7.1
+  }
+ ],
+ "cai_dat": {
+  "conf_person": 0.25,
+  "conf_helmet": 0.2,
+  "confirm_helmet": true,
+  "helmet_sure": 0.45,
+  "imgsz": 960,
+  "min_person_h": 32,
+  "riders_only": false,
+  "judge_ratio": 0.16,
+  "zoom_check": true,
+  "min_frames": 5,
+  "layout": "plain",
+  "title": "ỨNG DỤNG PHÁT HIỆN\nCÓ ĐỘI MŨ BẢO HIỂM ?",
+  "subtitle": "Mũ Bảo Hiểm AI",
+  "stride": 1,
+  "max_seconds": 0,
+  "keep_audio": true
+ },
+ "giay_xu_ly": 90.3
+}

@@ -65,6 +65,12 @@ python helmet_detect.py video.mp4 --layout plain --imgsz 1280 --riders-only
 - Chạy CPU ~0,3 giây/khung. Máy có GPU NVIDIA: cài PyTorch bản CUDA để nhanh hơn nhiều
   (`pip install torch --index-url https://download.pytorch.org/whl/cu121`).
 
+## Số liệu trong báo cáo
+
+- `bench.py` → `bench.json`: tốc độ phát hiện theo imgsz.
+- `bench2.py` → `results/bench2.json`: đối chứng trên cảnh toàn người đội mũ (bật dần từng cải tiến).
+- `run_scene.py <tên video>` → `results/<tên>.json`: thống kê từng cảnh với cấu hình đầy đủ.
+
 ## Đánh giá trên bộ nhãn tay (thư mục `eval/`)
 
 17 khung hình từ 6 video test, cắt vùng đầu của mọi người cao ≥ 15% khung (77 người), gán nhãn bằng mắt

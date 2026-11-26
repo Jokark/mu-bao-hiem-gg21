@@ -1,0 +1,23 @@
+{
+ "doi_chung": {
+  "tong_nguoi": 13,
+  "co_non": 7,
+  "khong_non": 6,
+  "so_khung": 235,
+  "giay": 53.2
+ },
+ "khong_xac_nhan": {
+  "tong_nguoi": 8,
+  "co_non": 7,
+  "khong_non": 1,
+  "so_khung": 235,
+  "giay": 59.9
+ },
+ "day_du": {
+  "tong_nguoi": 8,
+  "co_non": 7,
+  "khong_non": 1,
+  "so_khung": 235,
+  "giay": 93.5
+ }
+}

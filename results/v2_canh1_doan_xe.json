@@ -1,0 +1,149 @@
+{
+ "tong_nguoi": 11,
+ "co_non": 2,
+ "khong_non": 9,
+ "ti_le_co_non": 18.2,
+ "so_khung": 160,
+ "fps": 20.0,
+ "thoi_luong": 8.0,
+ "timeline": [
+  {
+   "t": 0.9,
+   "co_non": 3,
+   "khong_non": 3
+  },
+  {
+   "t": 1.9,
+   "co_non": 3,
+   "khong_non": 5
+  },
+  {
+   "t": 3.0,
+   "co_non": 1,
+   "khong_non": 5
+  },
+  {
+   "t": 4.0,
+   "co_non": 1,
+   "khong_non": 5
+  },
+  {
+   "t": 5.0,
+   "co_non": 1,
+   "khong_non": 4
+  },
+  {
+   "t": 6.0,
+   "co_non": 1,
+   "khong_non": 4
+  },
+  {
+   "t": 7.0,
+   "co_non": 0,
+   "khong_non": 4
+  },
+  {
+   "t": 8.0,
+   "co_non": 0,
+   "khong_non": 4
+  }
+ ],
+ "nguoi": [
+  {
+   "id": 3,
+   "co_non": false,
+   "so_khung": 9,
+   "tu": 0.0,
+   "den": 0.4
+  },
+  {
+   "id": 4,
+   "co_non": true,
+   "so_khung": 34,
+   "tu": 0.0,
+   "den": 1.6
+  },
+  {
+   "id": 5,
+   "co_non": false,
+   "so_khung": 54,
+   "tu": 0.0,
+   "den": 3.5
+  },
+  {
+   "id": 12,
+   "co_non": true,
+   "so_khung": 110,
+   "tu": 0.0,
+   "den": 5.5
+  },
+  {
+   "id": 28,
+   "co_non": false,
+   "so_khung": 153,
+   "tu": 0.3,
+   "den": 8.0
+  },
+  {
+   "id": 38,
+   "co_non": false,
+   "so_khung": 7,
+   "tu": 0.7,
+   "den": 1.0
+  },
+  {
+   "id": 43,
+   "co_non": false,
+   "so_khung": 140,
+   "tu": 0.8,
+   "den": 8.0
+  },
+  {
+   "id": 71,
+   "co_non": false,
+   "so_khung": 28,
+   "tu": 1.7,
+   "den": 3.2
+  },
+  {
+   "id": 93,
+   "co_non": false,
+   "so_khung": 16,
+   "tu": 2.2,
+   "den": 3.0
+  },
+  {
+   "id": 133,
+   "co_non": false,
+   "so_khung": 51,
+   "tu": 4.2,
+   "den": 8.0
+  },
+  {
+   "id": 132,
+   "co_non": false,
+   "so_khung": 55,
+   "tu": 4.5,
+   "den": 7.8
+  }
+ ],
+ "cai_dat": {
+  "conf_person": 0.25,
+  "conf_helmet": 0.2,
+  "confirm_helmet": true,
+  "helmet_sure": 0.45,
+  "imgsz": 960,
+  "min_person_h": 32,
+  "riders_only": false,
+  "judge_ratio": 0.16,
+  "zoom_check": true,
+  "min_frames": 5,
+  "layout": "plain",
+  "title": "ỨNG DỤNG PHÁT HIỆN\nCÓ ĐỘI MŨ BẢO HIỂM ?",
+  "subtitle": "Mũ Bảo Hiểm AI",
+  "stride": 1,
+  "max_seconds": 0,
+  "keep_audio": true
+ },
+ "giay_xu_ly": 47.0
+}

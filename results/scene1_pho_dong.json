@@ -1,0 +1,214 @@
+{
+ "tong_nguoi": 21,
+ "co_non": 7,
+ "khong_non": 14,
+ "ti_le_co_non": 33.3,
+ "so_khung": 222,
+ "fps": 30.0,
+ "thoi_luong": 7.4,
+ "timeline": [
+  {
+   "t": 1.0,
+   "co_non": 2,
+   "khong_non": 6
+  },
+  {
+   "t": 2.0,
+   "co_non": 3,
+   "khong_non": 6
+  },
+  {
+   "t": 3.0,
+   "co_non": 2,
+   "khong_non": 8
+  },
+  {
+   "t": 4.0,
+   "co_non": 3,
+   "khong_non": 8
+  },
+  {
+   "t": 5.0,
+   "co_non": 3,
+   "khong_non": 6
+  },
+  {
+   "t": 6.0,
+   "co_non": 3,
+   "khong_non": 6
+  },
+  {
+   "t": 7.0,
+   "co_non": 5,
+   "khong_non": 4
+  }
+ ],
+ "nguoi": [
+  {
+   "id": 3,
+   "co_non": false,
+   "so_khung": 183,
+   "tu": 0.0,
+   "den": 7.4
+  },
+  {
+   "id": 4,
+   "co_non": true,
+   "so_khung": 222,
+   "tu": 0.0,
+   "den": 7.4
+  },
+  {
+   "id": 11,
+   "co_non": true,
+   "so_khung": 220,
+   "tu": 0.0,
+   "den": 7.4
+  },
+  {
+   "id": 12,
+   "co_non": false,
+   "so_khung": 19,
+   "tu": 0.0,
+   "den": 0.6
+  },
+  {
+   "id": 15,
+   "co_non": false,
+   "so_khung": 8,
+   "tu": 0.0,
+   "den": 0.2
+  },
+  {
+   "id": 35,
+   "co_non": true,
+   "so_khung": 18,
+   "tu": 0.5,
+   "den": 1.8
+  },
+  {
+   "id": 42,
+   "co_non": false,
+   "so_khung": 55,
+   "tu": 0.7,
+   "den": 2.5
+  },
+  {
+   "id": 92,
+   "co_non": false,
+   "so_khung": 46,
+   "tu": 1.8,
+   "den": 3.3
+  },
+  {
+   "id": 93,
+   "co_non": false,
+   "so_khung": 5,
+   "tu": 1.9,
+   "den": 2.9
+  },
+  {
+   "id": 119,
+   "co_non": false,
+   "so_khung": 64,
+   "tu": 2.1,
+   "den": 4.4
+  },
+  {
+   "id": 130,
+   "co_non": false,
+   "so_khung": 6,
+   "tu": 2.2,
+   "den": 2.4
+  },
+  {
+   "id": 8,
+   "co_non": false,
+   "so_khung": 23,
+   "tu": 2.6,
+   "den": 3.3
+  },
+  {
+   "id": 164,
+   "co_non": true,
+   "so_khung": 100,
+   "tu": 3.0,
+   "den": 6.6
+  },
+  {
+   "id": 165,
+   "co_non": false,
+   "so_khung": 6,
+   "tu": 3.0,
+   "den": 3.2
+  },
+  {
+   "id": 176,
+   "co_non": false,
+   "so_khung": 48,
+   "tu": 3.4,
+   "den": 6.1
+  },
+  {
+   "id": 184,
+   "co_non": true,
+   "so_khung": 33,
+   "tu": 3.8,
+   "den": 4.9
+  },
+  {
+   "id": 214,
+   "co_non": false,
+   "so_khung": 25,
+   "tu": 4.6,
+   "den": 5.5
+  },
+  {
+   "id": 224,
+   "co_non": false,
+   "so_khung": 21,
+   "tu": 4.9,
+   "den": 5.7
+  },
+  {
+   "id": 264,
+   "co_non": true,
+   "so_khung": 12,
+   "tu": 6.0,
+   "den": 6.8
+  },
+  {
+   "id": 277,
+   "co_non": false,
+   "so_khung": 31,
+   "tu": 6.2,
+   "den": 7.3
+  },
+  {
+   "id": 289,
+   "co_non": true,
+   "so_khung": 29,
+   "tu": 6.4,
+   "den": 7.4
+  }
+ ],
+ "cai_dat": {
+  "conf_person": 0.25,
+  "conf_helmet": 0.2,
+  "confirm_helmet": true,
+  "helmet_sure": 0.45,
+  "imgsz": 960,
+  "min_person_h": 32,
+  "riders_only": false,
+  "judge_ratio": 0.16,
+  "zoom_check": true,
+  "min_frames": 5,
+  "layout": "plain",
+  "title": "ỨNG DỤNG PHÁT HIỆN\nCÓ ĐỘI MŨ BẢO HIỂM ?",
+  "subtitle": "Mũ Bảo Hiểm AI",
+  "stride": 1,
+  "max_seconds": 0,
+  "keep_audio": true
+ },
+ "giay_xu_ly": 125.3
+}
